@@ -21,7 +21,7 @@ The current build has a console status window. A painted main window, settings s
 
 ## Download a Windows build
 
-Open **Actions → windows-app** and download the `TheGardenScribe-Windows-x64` artifact from a successful run. To publish a GitHub Release, push a version tag such as `v0.1.0`; the workflow attaches the installer and executable to the release.
+Open **Actions → windows-app** and download the `TheGardenScribe-Windows-x64` artifact from a successful run. The workflow creates a GitHub Release for version tags such as `v0.1.0` only after signing succeeds and the `MODEL_LICENSE_AUDIT_CONFIRMED` repository variable is set to `true`. Otherwise the build artifact remains available from Actions without publishing a release.
 
 To have GitHub sign both files, obtain a Windows code-signing certificate from a certificate authority and add these repository Actions secrets:
 
@@ -29,6 +29,8 @@ To have GitHub sign both files, obtain a Windows code-signing certificate from a
 - `WINDOWS_SIGNING_PFX_PASSWORD`: the PFX password.
 
 Convert the PFX to Base64 in PowerShell with `[Convert]::ToBase64String([IO.File]::ReadAllBytes('.\publisher.pfx')) | Set-Clipboard`, then paste that value into the first secret. Keep the PFX and password out of the repository. The workflow signs the executable and installer with SHA-256, timestamps them, and verifies both signatures. Without a certificate, the workflow still builds unsigned files and Windows may show an unknown publisher warning. This project cannot create a trusted publisher certificate.
+
+Set `MODEL_LICENSE_AUDIT_CONFIRMED=true` under **Settings → Secrets and variables → Actions → Variables** only after confirming the bundled model terms and recording the source revision in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Build on Windows
 
