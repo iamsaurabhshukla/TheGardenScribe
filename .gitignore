@@ -1,0 +1,7 @@
+/app/target/
+/proof/target/
+/app/licenses.html
+/TheGardenScribe-Windows-x64-Setup.exe
+*.pfx
+*.p12
+*.snk

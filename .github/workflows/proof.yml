@@ -1,0 +1,29 @@
+name: windows-proof
+on: [push, workflow_dispatch]
+jobs:
+  proof:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: cargo build --release --manifest-path proof/Cargo.toml
+      - name: Make English test speech
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, 'Sixteen', 'Mono')
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $s.SetOutputToWaveFile("$PWD\en.wav", $f)
+          $s.Speak('Please open the garden window.')
+          $s.Dispose()
+      - name: Run proof
+        shell: pwsh
+        run: ./proof/target/release/garden-proof.exe models en.wav | Tee-Object proof.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof
+          path: |
+            proof.log
+            proof/Cargo.lock
+            proof/target/release/garden-proof.exe

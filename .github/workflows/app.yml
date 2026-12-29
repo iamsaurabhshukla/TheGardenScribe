@@ -1,0 +1,85 @@
+name: windows-app
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+      - name: Check formatting
+        run: cargo fmt --check --manifest-path app/Cargo.toml
+      - name: Compile and run unit tests
+        run: cargo test --release --manifest-path app/Cargo.toml
+      - name: Build executable
+        run: cargo build --release --manifest-path app/Cargo.toml
+      - name: Generate dependency license report
+        shell: pwsh
+        run: |
+          cargo install --locked --features cli cargo-about
+          Push-Location app
+          cargo about generate about.hbs -o licenses.html
+          Pop-Location
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
+      - name: Package installer
+        shell: pwsh
+        run: '& "${env:ProgramFiles(x86)}\NSIS\makensis.exe" installer.nsi'
+      - name: Sign executable and installer when a certificate is configured
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+          WINDOWS_SIGNING_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
+        run: |
+          if (-not $env:WINDOWS_SIGNING_PFX_BASE64 -or -not $env:WINDOWS_SIGNING_PFX_PASSWORD) {
+            Write-Host 'No signing certificate configured; outputs will be unsigned.'
+            exit 0
+          }
+          $certificate = Join-Path $env:RUNNER_TEMP 'garden-scribe-signing.pfx'
+          [IO.File]::WriteAllBytes($certificate, [Convert]::FromBase64String($env:WINDOWS_SIGNING_PFX_BASE64))
+          try {
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse |
+              Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $signtool) { throw 'signtool.exe was not found on the Windows runner.' }
+            $files = @('app\target\release\garden-scribe.exe', 'TheGardenScribe-Windows-x64-Setup.exe')
+            foreach ($file in $files) {
+              & $signtool.FullName sign /fd SHA256 /f $certificate /p $env:WINDOWS_SIGNING_PFX_PASSWORD /tr 'http://timestamp.digicert.com' /td SHA256 $file
+              if ($LASTEXITCODE -ne 0) { throw "Signing failed for $file" }
+              & $signtool.FullName verify /pa /v $file
+              if ($LASTEXITCODE -ne 0) { throw "Signature verification failed for $file" }
+            }
+          } finally {
+            Remove-Item $certificate -Force -ErrorAction SilentlyContinue
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheGardenScribe-Windows-x64
+          path: |
+            TheGardenScribe-Windows-x64-Setup.exe
+            app/target/release/garden-scribe.exe
+            app/Cargo.lock
+            app/licenses.html
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish GitHub release assets for version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            TheGardenScribe-Windows-x64-Setup.exe
+            app/target/release/garden-scribe.exe
