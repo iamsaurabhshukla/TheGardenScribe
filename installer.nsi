@@ -6,6 +6,9 @@ RequestExecutionLevel user
 Page instfiles
 UninstPage instfiles
 Section
+  FindWindow $0 "GardenScribeMain"
+  IntCmp $0 0 +2
+  MessageBox MB_OK "Quit The Garden Scribe from its tray icon (right-click), then press OK."
   SetOutPath "$INSTDIR\models"
   File "models\*.gz"
   SetOutPath "$INSTDIR"
@@ -13,10 +16,15 @@ Section
   File "app\licenses.html"
   File "THIRD_PARTY_NOTICES.md"
   WriteUninstaller "$INSTDIR\uninstall.exe"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\TheGardenScribe" "DisplayName" "The Garden Scribe"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\TheGardenScribe" "UninstallString" '"$INSTDIR\uninstall.exe"'
   CreateShortcut "$SMPROGRAMS\The Garden Scribe.lnk" "$INSTDIR\garden-scribe.exe"
-  CreateShortcut "$SMPROGRAMS\Garden Scribe language.lnk" "$INSTDIR\garden-scribe.exe" "--choose"
 SectionEnd
 Section "Uninstall"
+  FindWindow $0 "GardenScribeMain"
+  IntCmp $0 0 +2
+  MessageBox MB_OK "Quit The Garden Scribe from its tray icon (right-click), then press OK."
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\TheGardenScribe"
   Delete "$INSTDIR\models\*.gz"
   RMDir "$INSTDIR\models"
   Delete "$INSTDIR\garden-scribe.exe"

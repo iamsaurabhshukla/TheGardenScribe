@@ -5,3 +5,7 @@
 *.pfx
 *.p12
 *.snk
+*.pfx
+*.p12
+*.log
+tests/fixtures/*.wav

@@ -1,0 +1,38 @@
+{
+ "models/en-es-it-pt.tzf.gz": {
+  "bytes": 32201841,
+  "sha256": "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20"
+ },
+ "models/hi-mr-ur.tzf.gz": {
+  "bytes": 31845582,
+  "sha256": "e3e961db0dfb0fc7508b70015280a1e7aae97d5a458840ca08b7d475e59a94ed"
+ },
+ "models/silero_vad.onnx.gz": {
+  "bytes": 1936861,
+  "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+ },
+ "app/art/150.bgra": {
+  "bytes": 70200,
+  "sha256": "274d8acd7adf697b9eb26cbddb4156de150fa6ceaa908fb1fba50db17b786631"
+ },
+ "app/art/188.bgra": {
+  "bytes": 110544,
+  "sha256": "5876d3530f5797096791cd95087e4f758358b3de07859c48fc51f2017220c4bc"
+ },
+ "app/art/225.bgra": {
+  "bytes": 158400,
+  "sha256": "a40f7c067b6156c78f6d721363e045553b9224d6add5aada53e4f9f798f77ad2"
+ },
+ "app/art/263.bgra": {
+  "bytes": 215660,
+  "sha256": "3379ab308fab083553200bb3c3f92de3bc5030d661f8165b190b5d2f6df010ef"
+ },
+ "app/art/300.bgra": {
+  "bytes": 280800,
+  "sha256": "bf641eeee6bad14804d5afb34798b70eb93553e4b288d0d40215f268fa12717b"
+ },
+ "app/art/garden.bgra": {
+  "bytes": 2304000,
+  "sha256": "9d9ebf9728be9b0380f566e33d1186939ed82306d23d5e4d52980d30752e8755"
+ }
+}

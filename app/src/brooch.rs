@@ -28,20 +28,7 @@ pub unsafe fn create() -> HWND {
     wc.hCursor = LoadCursorW(0, IDC_HAND);
     RegisterClassW(&wc);
     let style = WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST;
-    CreateWindowExW(
-        style,
-        class.as_ptr(),
-        class.as_ptr(),
-        WS_POPUP,
-        0,
-        0,
-        1,
-        1,
-        0,
-        0,
-        wc.hInstance,
-        std::ptr::null(),
-    )
+    CreateWindowExW(style, class.as_ptr(), class.as_ptr(), WS_POPUP, 0, 0, 1, 1, 0, 0, wc.hInstance, std::ptr::null())
 }
 
 pub unsafe fn paint(hwnd: HWND, monitor: HMONITOR, level: f32, phase: f32, alpha: u8) {
@@ -63,24 +50,11 @@ pub unsafe fn paint(hwnd: HWND, monitor: HMONITOR, level: f32, phase: f32, alpha
     let pixels = std::slice::from_raw_parts_mut(bits as *mut u8, (w * h * 4) as usize);
     pixels.copy_from_slice(art);
     let mut animate: i32 = 1;
-    SystemParametersInfoW(
-        SPI_GETCLIENTAREAANIMATION,
-        0,
-        &mut animate as *mut i32 as *mut _,
-        0,
-    );
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &mut animate as *mut i32 as *mut _, 0);
     let unit = w as f32 / 320.0;
-    for (i, bar) in [
-        5., 9., 15., 11., 20., 27., 18., 24., 14., 19., 10., 13., 7., 4.0f32,
-    ]
-    .iter()
-    .enumerate()
-    {
-        let sway = if animate == 0 {
-            1.0
-        } else {
-            0.75 + 0.25 * (phase + i as f32 * 1.7).sin()
-        };
+    for (i, bar) in [5., 9., 15., 11., 20., 27., 18., 24., 14., 19., 10., 13., 7., 4.0f32].iter().enumerate() {
+        let sway = if animate == 0 { 1.0 } else { 0.75 + 0.25 * (phase + i as f32 * 1.7).sin() };
+        let level = if level < 0.0 { 0.35 * (phase - i as f32 * 0.5).sin().max(0.0) } else { level };
         let half = (bar * (0.15 + level * sway) * unit / 2.0).max(1.0) as i32;
         let x = ((122 + i * 6) as f32 * unit) as i32;
         let mid = (173.0 * unit) as i32;
@@ -94,20 +68,14 @@ pub unsafe fn paint(hwnd: HWND, monitor: HMONITOR, level: f32, phase: f32, alpha
     let old = SelectObject(dc, bitmap);
     let mut mi: MONITORINFO = std::mem::zeroed();
     mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
-    GetMonitorInfoW(monitor, &mut mi);
+    if GetMonitorInfoW(monitor, &mut mi) == 0 {
+        GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mut mi);
+    }
     let r = mi.rcWork;
-    let at = POINT {
-        x: r.left + (r.right - r.left - w) / 2,
-        y: r.bottom - h - 24,
-    };
+    let at = POINT { x: r.left + (r.right - r.left - w) / 2, y: r.bottom - h - 24 };
     let size = SIZE { cx: w, cy: h };
     let zero = POINT { x: 0, y: 0 };
-    let blend = BLENDFUNCTION {
-        BlendOp: AC_SRC_OVER as u8,
-        BlendFlags: 0,
-        SourceConstantAlpha: alpha,
-        AlphaFormat: AC_SRC_ALPHA as u8,
-    };
+    let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: alpha, AlphaFormat: AC_SRC_ALPHA as u8 };
     UpdateLayeredWindow(hwnd, 0, &at, &size, dc, &zero, 0, &blend, ULW_ALPHA);
     ShowWindow(hwnd, SW_SHOWNOACTIVATE);
     SelectObject(dc, old);

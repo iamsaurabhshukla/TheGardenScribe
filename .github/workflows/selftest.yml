@@ -1,0 +1,37 @@
+name: windows-selftest
+on: [push, workflow_dispatch]
+jobs:
+  selftest:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --manifest-path app/Cargo.toml
+      - name: Self-test with synthetic English speech, then check the window opens
+        shell: powershell
+        run: |
+          Copy-Item models app/target/release/models -Recurse -Force
+          Add-Type -AssemblyName System.Speech
+          $f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, 'Sixteen', 'Mono')
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $s.SetOutputToWaveFile("$PWD\sample.wav", $f)
+          $s.Speak('Please open the garden window.')
+          $s.Dispose()
+          $exe = "$PWD\app\target\release\garden-scribe.exe"
+          $t = Start-Process $exe -ArgumentList '--self-test','--audio-fixture','sample.wav','--json','self-test.json' -PassThru
+          $null = $t.Handle  # without this, ExitCode reads as empty
+          if (-not $t.WaitForExit(600000)) { $t.Kill(); throw 'self-test timed out' }
+          Get-Content self-test.json -Encoding UTF8
+          if ($t.ExitCode -ne 0) { throw "self-test failed ($($t.ExitCode))" }
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 8
+          $p.Refresh()
+          $title = $p.MainWindowTitle
+          Stop-Process $p -Force
+          if ($title -ne 'The Garden Scribe') { throw "main window not found: '$title'" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest
+          path: |
+            self-test.json
+            app/Cargo.lock

@@ -25,13 +25,10 @@ The following are the actual transparent brooch assets bundled with the applicat
 
 ## Usage
 
-- **Start / stop:** Press `Alt + Space`. If unavailable, the application falls back to `Ctrl + Alt + Space`.
-- **Language:** Choose Hindi or English on first launch. Run `garden-scribe.exe --choose` to change it.
-- **Recording:** The floating brooch appears while listening and displays microphone level.
-- **Cancel:** Right-click the brooch to cancel the current take.
-- **Privacy:** Audio processing and recognition run locally. Audio and recognized text are not sent to a server.
-
-The current build includes a console status window and the floating brooch. A graphical main window, settings screen, system tray controls, microphone picker, and shortcut picker are not implemented.
+- **Start / stop:** `Alt + Space` (falls back to `Ctrl + Alt + Space`; a picker is in the main window). Text is typed after you stop.
+- **Languages:** Hindi and English models run together. List English terms to keep inside Hindi speech in `%APPDATA%\TheGardenScribe\vocabulary.txt`.
+- **Cancel:** right-click the brooch. Closing the main window keeps the app in the tray.
+- **Privacy:** recognition is local.
 
 ## Windows builds
 
@@ -127,16 +124,4 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Project status
 
-- Speech recognition engine: implemented.
-- Hindi and English selection: implemented.
-- Microphone capture and audio processing: implemented.
-- Floating, non-activating brooch: implemented.
-- Global keyboard shortcuts: implemented.
-- Text insertion into the previously focused application: implemented.
-- Windows x64 CI build and installer: successfully built.
-- Complete Windows runtime verification: pending.
-- Full graphical interface and settings: pending.
-
----
-
-**Repository:** [iamsaurabhshukla/TheGardenScribe](https://github.com/iamsaurabhshukla/TheGardenScribe)
+Version 0.4 adds the main window, tray, settings and dual-model recognition. **It has not yet been compiled or tested.** See `docs/TEST_RESULTS.md`; 0 of 1000 checklist items are verified.

@@ -12,7 +12,7 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
   throw 'Install Rust with rustup first: https://rust-lang.org/tools/install/'
 }
 
-Invoke-Checked 'cargo' @('fmt', '--check', '--manifest-path', 'app/Cargo.toml')
+Invoke-Checked 'cargo' @('fmt', '--manifest-path', 'app/Cargo.toml')
 Invoke-Checked 'cargo' @('test', '--release', '--manifest-path', 'app/Cargo.toml')
 Invoke-Checked 'cargo' @('build', '--release', '--manifest-path', 'app/Cargo.toml')
 

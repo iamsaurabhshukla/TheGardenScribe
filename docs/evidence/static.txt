@@ -1,0 +1,10 @@
+PASS GS-0044 asset inventory matches files
+PASS GS-0210 en-es-it-pt.tzf.gz hash matches engine.rs
+PASS GS-0211 hi-mr-ur.tzf.gz hash matches engine.rs
+PASS GS-0212 silero_vad.onnx.gz hash matches engine.rs
+PASS GS-0004 every dependency documented and used
+PASS GS-0038 gitignore excludes private files
+PASS GS-0047 release target documented
+PASS GS-0187 vocabulary behaviour documented
+PASS GS-0199 created files documented
+PASS GS-0594 elevation limit documented

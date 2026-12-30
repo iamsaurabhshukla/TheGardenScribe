@@ -1,0 +1,1085 @@
+# Ledger (from the 0.4.1 repair directive)
+Verified: 10 of 1000
+
+### 01 — Repository, manifests, dependency graph, and reproducible builds
+**Source anchors:** `app/Cargo.toml, app/Cargo.lock, .gitignore, build.ps1`
+
+- [ ] **GS-0001** — Pin the Rust toolchain used by local builds and CI with a checked-in rust-toolchain.toml; verify the chosen stable version supports every dependency.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0002** — Generate and commit app/Cargo.lock for this application package; verify `cargo build --locked` succeeds on the Windows runner.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0003** — Add a workspace-level build contract documenting the single authoritative manifest and remove ambiguity between app/ and proof/.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [x] **GS-0004** — Inspect every direct dependency in app/Cargo.toml and document the exact subsystem it serves; remove only dependencies proven unused by source and tests.  **Evidence:** `tools/check_static.py`, `docs/evidence/static.txt` (Linux, static)  **Status:** `VERIFIED`
+- [ ] **GS-0005** — Run cargo tree -e features and review whether CPAL enables only required host backends on Windows.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0006** — Pin the tinyasr crate exactly as currently intended and add a compatibility test around every API used by engine.rs.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0007** — Pin or constrain rubato behavior through Cargo.lock and a resampler regression suite; do not rely on floating dependency resolution.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0008** — Inspect rtrb feature flags and confirm the ring-buffer API used by engine.rs matches the locked version.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0009** — Inspect windows-sys feature selection and add only the Win32 modules actually required by the corrected code.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0010** — Add cargo metadata validation to CI and fail when a package target unexpectedly disappears.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0011** — Add a script that prints Rust, Cargo, target triple, MSVC linker, NSIS, and Windows SDK versions into a build report.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0012** — Make build.ps1 resolve paths relative to its own location regardless of the caller current directory.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0013** — Make build.ps1 check the required x64 MSVC target and report the exact rustup command when absent.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0014** — Make build.ps1 validate that NSIS is present before beginning expensive compilation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0015** — Make build.ps1 validate that model assets and artwork exist before invoking Cargo.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0016** — Make build.ps1 stop immediately on every nonzero subprocess exit code, including cargo-about and makensis.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0017** — Make build.ps1 preserve the full stdout and stderr of each command in a timestamped build log.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0018** — Add a clean-build mode that removes stale target and installer outputs before compiling.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0019** — Add a locked-build mode that refuses to modify Cargo.lock during release builds.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0020** — Add a repository script that verifies all referenced include_bytes! artwork paths exist.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0021** — Add a repository script that verifies all model filenames referenced by engine.rs exist in models/.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0022** — Add a repository script that compares packaged installer paths with actual generated output paths.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0023** — Add a build manifest containing executable version, commit SHA, target triple, toolchain version, and build timestamp.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0024** — Ensure release and debug configurations use the same required Windows API feature set.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0025** — Review release LTO settings and measure whether they increase build time without meaningful executable improvement.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0026** — Set an explicit panic strategy only after verifying the diagnostic behavior remains useful in release builds.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0027** — Inspect overflow-check settings and retain checks in test builds for audio sizes, dimensions, and counters.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0028** — Add warnings-as-errors for project-owned code where practical without converting third-party warnings into false failures.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0029** — Run cargo fmt --check in CI instead of silently formatting source during a verification build.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0030** — Run cargo clippy for the Windows target and review every warning rather than suppressing the whole lint group.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0031** — Add a dependency audit job that reports advisory findings and records the database date used.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0032** — Add a license metadata validation job that fails on missing dependency license metadata.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0033** — Keep dependency-license reporting separate from the unresolved provenance of bundled model weights.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0034** — Add an SBOM output for the exact release dependency graph and archive it with the build artifact.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0035** — Ensure proof/Cargo.toml cannot accidentally be included in or mistaken for the production app binary.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0036** — Add a build test that verifies the production executable target name is garden-scribe.exe.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0037** — Add a build test that verifies no console-only helper becomes the installer shortcut target.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [x] **GS-0038** — Ensure .gitignore excludes target directories, temporary signing files, local speech fixtures, and private logs.  **Evidence:** `tools/check_static.py`, `docs/evidence/static.txt` (Linux, static)  **Status:** `VERIFIED`
+- [ ] **GS-0039** — Add a repository check that rejects committed PFX, PEM private keys, passwords, and credential files.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0040** — Add a repository check that rejects accidental machine-specific absolute paths in source and scripts.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0041** — Add a source-format validation for line endings in PowerShell, NSIS, YAML, and Rust files.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0042** — Validate all workflow YAML files syntactically before accepting workflow edits.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0043** — Add a dry-run packaging mode that lists every file that would enter the installer.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [x] **GS-0044** — Add a deterministic asset inventory with byte lengths and SHA-256 values for every shipped model and artwork file.  **Evidence:** `tools/check_static.py`, `docs/evidence/static.txt` (Linux, static)  **Status:** `VERIFIED`
+- [ ] **GS-0045** — Ensure a clean checkout contains enough tracked metadata to reproduce the same dependency graph.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0046** — Add a documented minimum Windows version and verify the APIs used are available on that version.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [x] **GS-0047** — Add a documented release architecture policy that explicitly targets x86_64-pc-windows-msvc.  **Evidence:** `tools/check_static.py`, `docs/evidence/static.txt` (Linux, static)  **Status:** `VERIFIED`
+- [ ] **GS-0048** — Ensure debug diagnostics can be enabled without changing the production GUI subsystem.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0049** — Add a build validation that detects stale installer output older than the current executable.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0050** — Add an end-of-build summary that marks compile, tests, license report, packaging, signing, and smoke test separately.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+
+### 02 — Process startup, Win32 entry point, window creation, and error paths
+**Source anchors:** `app/src/main.rs, app/src/window.rs`
+
+- [ ] **GS-0051** — Check every return value from CreateMutexW and distinguish mutex creation failure from ERROR_ALREADY_EXISTS.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0052** — Store the mutex HANDLE for the full application lifetime and close it exactly once during shutdown.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0053** — Ensure GetLastError is read immediately after CreateMutexW before any unrelated Win32 call can overwrite it.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0054** — Check FindWindowW in the second-instance path and avoid calling ShowWindow or SetForegroundWindow with a null HWND.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0055** — Give second-instance activation a defined policy that opens the main window but never redirects an active dictation target.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0056** — Check RegisterClassW results and handle ERROR_CLASS_ALREADY_EXISTS as a deliberate single-instance/reinitialization case.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0057** — Check CreateWindowExW for a null main HWND and report the Win32 error before starting audio or ASR workers.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0058** — Check creation of the brooch HWND and disable dictation if the floating control cannot be created.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0059** — Check creation of every child HWND and do not store invalid controls in global atomics.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0060** — Check GetMessageW for -1 separately from 0 and report the message-loop error instead of silently exiting.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0061** — Ensure WM_QUIT is posted only after the shutdown coordinator has begun orderly worker termination.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0062** — Remove direct std::process::exit from the engine startup thread and route fatal startup errors to the UI thread.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0063** — Ensure the main window is visible before expensive model loading begins.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0064** — Ensure the application displays a real Loading state while both recognition models initialize.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0065** — Ensure window creation failures cannot leave a background engine thread running indefinitely.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0066** — Install a panic hook that writes a diagnostic log and presents a safe error without recursively panicking.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0067** — Keep MessageBoxW calls off audio callback and time-sensitive worker paths.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0068** — Ensure panic reporting does not expose environment variables, secrets, or full private transcripts by default.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0069** — Use a stable application-specific local mutex name and document its per-user isolation behavior.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0070** — Handle stale mutex ownership after abnormal termination through the kernel handle lifecycle rather than lock files.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0071** — Check DPI-awareness API return values and set awareness before creating any HWND.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0072** — Use per-monitor DPI awareness consistently for the main and floating windows.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0073** — Handle WM_DPICHANGED on the main window and apply the suggested window rectangle.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0074** — Handle WM_DISPLAYCHANGE and monitor removal without retaining a stale HMONITOR.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0075** — Handle WM_SETTINGCHANGE for relevant accessibility and animation preference changes.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0076** — Check AdjustWindowRectEx and avoid creating a main window with invalid or zero dimensions.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0077** — Define minimum client dimensions and enforce them during WM_GETMINMAXINFO.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0078** — Handle WM_SIZE and reposition child controls instead of leaving them at stale coordinates.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0079** — Handle WM_ERASEBKGND to avoid flicker while preserving correct paint validation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0080** — Handle WM_DESTROY explicitly and release window-owned resources exactly once.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0081** — Handle WM_CLOSE according to an explicit close-to-tray or exit setting rather than silently hiding unconditionally.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0082** — Ensure WM_ENDSESSION and session shutdown stop microphone capture and ASR workers cleanly.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0083** — Ensure the message loop remains responsive while both models load and during long inference.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0084** — Route worker-to-UI events through PostMessage or a safe event queue rather than cross-thread control mutation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0085** — Ensure every posted custom UI message has a defined payload lifetime and cannot dereference freed memory.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0086** — Prevent duplicate WM_TIMER creation when repeated start requests arrive during PREPARING.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0087** — Kill the popup timer on every terminal state, including error, cancellation, and application exit.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0088** — Ensure WM_HOTKEY during LOADING does not change the foreground target or start a partial recording.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0089** — Ensure WM_HOTKEY during FINALIZING cannot enqueue a second stop command for the same session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0090** — Handle unexpected window destruction while dictation is active by cancelling safely and retaining transcript data.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0091** — Ensure initialization failures are visible in the main UI and also retained in a local diagnostic file.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0092** — Ensure the GUI release subsystem suppresses the console without suppressing panic and error logging.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0093** — Add a developer-only console or log-view mode that is explicitly opt-in and not used by the installer shortcut.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0094** — Check that the executable process exits with meaningful codes for startup, model, installer, and self-test failures.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0095** — Prevent a failed application startup from leaving the tray icon installed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0096** — Prevent shutdown from destroying the main HWND before worker messages and cleanup acknowledgements finish.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0097** — Add a startup state machine with explicit transitions instead of inferring readiness from a single atomic integer.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0098** — Validate all HWND values before calling GetWindowTextW, ShowWindow, SetWindowPos, or messaging APIs.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0099** — Use RAII wrappers or a centralized cleanup owner for Win32 handles, timers, menus, DCs, bitmaps, and mutexes.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0100** — Add a Windows startup integration test that confirms a visible titled main window exists after launch.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+
+### 03 — Main application UI, controls, layout, and accessibility
+**Source anchors:** `app/src/window.rs, app/art/, app/about.hbs, app/about.toml`
+
+- [ ] **GS-0101** — Replace the current status-log-centered layout with a deliberate Home/Dictation view while preserving diagnostic output separately.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0102** — Add a clearly labelled primary Start Dictation control connected to the real engine command path.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0103** — Add a clearly labelled Stop Dictation control that is enabled only during an active session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0104** — Add a Cancel control with explicit discard semantics and a confirmation only when genuinely necessary.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0105** — Display separate English model readiness and Hindi model readiness indicators.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0106** — Display a Bilingual Engine readiness state that becomes Ready only when both models are initialized.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0107** — Show the selected microphone name in the main interface.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0108** — Show the actual microphone input level using samples produced by the active capture stream.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0109** — Show the active global shortcut and provide a discoverable shortcut-change control.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0110** — Show the current dictation state using text and visual state, not color alone.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0111** — Display a plain-language explanation when either language model is unavailable.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0112** — Prevent the Start control from becoming active while either required model is unavailable.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0113** — Add a diagnostic disclosure that reveals raw English and Hindi hypotheses only when requested.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0114** — Keep raw recognizer hypotheses separate from the user-facing final transcript.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0115** — Add a transcript preview panel that does not steal focus from another target application.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0116** — Add an explicit Copy Transcript control for held or undelivered text.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0117** — Add an explicit retry insertion action that checks the target context again before sending keys.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0118** — Add a status region for microphone permission and device failures.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0119** — Add an About screen containing version, commit, license, and model attribution fields.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0120** — Add a Privacy screen describing local audio handling based on verified implementation behavior.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0121** — Create a consistent spacing scale and remove hardcoded unrelated layout coordinates.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0122** — Create reusable Win32 control constructors that check HWND creation and apply consistent fonts.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0123** — Add visible labels for both combo boxes and associate labels with their controls.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0124** — Fix the current microphone combo placement at the hardcoded y=540 coordinate so it is inside the client area.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0125** — Fix the current shortcut combo placement so it does not overlap or extend beyond the main window.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0126** — Use layout calculations based on client dimensions rather than fixed assumptions for a 960-by-600 window.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0127** — Ensure all controls remain visible at 100%, 125%, 150%, and 200% display scaling.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0128** — Ensure the main window can be resized without overlapping controls or clipping transcript text.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0129** — Use a font with reliable Latin and Devanagari glyph coverage and verify actual rendering on Windows.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0130** — Check whether Garamond provides adequate Devanagari support; replace it or define explicit script-specific font fallback.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0131** — Use consistent text sizes, line heights, and baseline alignment for mixed Hindi-English content.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0132** — Add keyboard navigation order across buttons, selectors, navigation, and dialogs.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0133** — Provide visible keyboard focus indicators for every interactive control.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0134** — Ensure Enter and Space activate the currently focused control without triggering dictation accidentally.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0135** — Ensure Escape closes transient menus or dialogs without cancelling an active dictation unless clearly specified.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0136** — Add accessible names and control roles to custom-drawn controls or use standard controls where practical.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0137** — Ensure UI status messages are announced or discoverable to assistive technology.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0138** — Add high-contrast handling for text, disabled controls, and status labels.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0139** — Honor reduced-motion preference in the main UI as well as the brooch.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0140** — Ensure controls have minimum usable hit targets at common DPI scales.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0141** — Prevent the main window from taking focus during a background transcription completion notification.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0142** — Keep the diagnostic log bounded without truncating a UTF-8 code point or losing the newest error.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0143** — Provide a visible Clear Log action that clears diagnostics but never deletes unsaved transcript text.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0144** — Add a distinct model-loading progress view that reports actual phase completion, not fabricated percentages.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0145** — Add an explicit model retry action after a load failure.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0146** — Add a microphone refresh action to re-enumerate devices without restarting the application.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0147** — Add a UI test that enumerates controls and verifies every visible command has a functioning handler.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0148** — Add screenshot-based review instructions for the main window at standard and high-DPI sizes.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0149** — Add a UI resize regression test that shrinks the client area to its minimum and confirms every essential control remains reachable.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0150** — Add a language-rendering screenshot test that places Hindi, English, and mixed-script strings in every transcript-related control.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+
+### 04 — Configuration, settings persistence, logging, diagnostics, and privacy
+**Source anchors:** `app/src/main.rs, app/src/window.rs, new app/src/config.rs, new app/src/diagnostics.rs`
+
+- [ ] **GS-0151** — Create a typed configuration structure instead of scattering mic.txt and key.txt reads through main.rs.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0152** — Add a configuration schema version and migration path for existing mic.txt and key.txt values.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0153** — Keep backward-compatible migration for the existing microphone name file.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0154** — Keep backward-compatible migration for the existing numeric shortcut index file.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0155** — Validate microphone configuration against current device enumeration before applying it.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0156** — Validate shortcut configuration against the supported shortcut table before registering it.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0157** — Use a per-user LocalAppData or Roaming AppData application directory consistently and document the choice.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0158** — Fail clearly when APPDATA is missing instead of silently writing settings relative to the current directory.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0159** — Ensure configuration writes do not use one shared settings.tmp path for concurrent updates.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0160** — Ensure replacing an existing settings file works on Windows where rename-over-existing semantics differ from Unix.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0161** — Use atomic replacement or a safely flushed write strategy for configuration files.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0162** — Flush configuration data before reporting a save as successful.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0163** — Preserve the last known good configuration if a write is interrupted.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0164** — Recover from malformed configuration by moving it to a diagnostic backup and applying defaults.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0165** — Never silently reset a user shortcut because one settings field was malformed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0166** — Persist floating brooch position independently from microphone and shortcut preferences.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0167** — Persist popup visibility and reduced-motion preferences.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0168** — Persist the selected microphone using a stable device identifier when available, with a friendly-name fallback.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0169** — Handle duplicate microphone display names without selecting the wrong physical device.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0170** — Add an explicit reset-to-defaults action with confirmation and documented preserved data.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0171** — Add structured log levels for trace, debug, info, warning, and error.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0172** — Write logs to a known user-writable log directory with rotation and bounded disk use.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0173** — Include timestamp, process version, thread role, and session ID in diagnostic log entries.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0174** — Include model state transitions in logs without logging raw audio.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0175** — Include audio device changes and capture errors in logs.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0176** — Include hotkey registration success or failure in logs.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0177** — Include target-focus rejection reason in logs without exposing unrelated window text.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0178** — Include partial SendInput accepted-event counts and the retained remainder length in logs.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0179** — Add a UI command to open the current log directory.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0180** — Add a UI command to copy a redacted diagnostic bundle.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0181** — Ensure diagnostic bundles exclude transcripts unless the user explicitly opts in.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0182** — Ensure diagnostic bundles exclude raw microphone audio by default.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0183** — Ensure diagnostics never include PFX file data, signing passwords, access tokens, or environment secrets.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0184** — Add a log redaction helper for user-specific paths and process command lines.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0185** — Ensure release builds do not log full recognized text by default.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0186** — Make raw English/Hindi hypothesis logging an explicit diagnostic setting with a privacy warning.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [x] **GS-0187** — Document whether the vocabulary.txt file is read and how it affects transcript fusion.  **Evidence:** `tools/check_static.py`, `docs/evidence/static.txt` (Linux, static)  **Status:** `VERIFIED`
+- [ ] **GS-0188** — Validate vocabulary.txt encoding as UTF-8 and handle malformed lines safely.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0189** — Normalize vocabulary terms without corrupting Devanagari or accented Latin text.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0190** — Limit vocabulary file size and number of terms to avoid excessive processing.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0191** — Provide a user-facing vocabulary editor or remove the undocumented feature cleanly.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0192** — Ensure user settings survive application upgrades.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0193** — Ensure uninstall behavior for settings is documented and offers a user-controlled preservation choice.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0194** — Add tests for missing, empty, malformed, oversized, and read-only settings files.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0195** — Add tests for simultaneous settings save requests from UI and background events.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0196** — Add tests for settings migration from the exact 0.4.1 file format.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0197** — Add a first-run initialization flow that explains bilingual model loading and microphone setup.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0198** — Add an offline privacy assertion test that fails if production code introduces unexpected network dependencies.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [x] **GS-0199** — Add a data inventory document listing every file the application creates and why.  **Evidence:** `tools/check_static.py`, `docs/evidence/static.txt` (Linux, static)  **Status:** `VERIFIED`
+- [ ] **GS-0200** — Add a privacy regression review to the release checklist.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+
+### 05 — Model assets, hashes, decompression, licensing provenance, and readiness
+**Source anchors:** `app/src/engine.rs, models/, THIRD_PARTY_NOTICES.md, docs/DECISIONS.md`
+
+- [ ] **GS-0201** — Confirm the exact upstream origin and revision of en-es-it-pt.tzf.gz from verifiable source records.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0202** — Confirm the exact upstream origin and revision of hi-mr-ur.tzf.gz from verifiable source records.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0203** — Confirm the exact upstream origin and revision of silero_vad.onnx.gz from verifiable source records.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0204** — Record the downloaded URL, revision identifier, retrieval date, and license for each model asset.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0205** — Do not infer model-weight licensing from the Rust crate license or the model repository default license.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0206** — Resolve the conflicting or missing model-weight license evidence before enabling public model redistribution.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0207** — Preserve the existing MODEL_LICENSE_AUDIT_CONFIRMED release gate and fail closed when absent.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0208** — Add one machine-readable model manifest containing filenames, compressed SHA-256, uncompressed SHA-256, size, language, and provenance.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0209** — Move hardcoded model hashes out of engine.rs into a single reviewed manifest or generated constants.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [x] **GS-0210** — Add a test that the English compressed model hash matches the reviewed manifest.  **Evidence:** `tools/check_static.py`, `docs/evidence/static.txt` (Linux, static)  **Status:** `VERIFIED`
+- [x] **GS-0211** — Add a test that the Hindi compressed model hash matches the reviewed manifest.  **Evidence:** `tools/check_static.py`, `docs/evidence/static.txt` (Linux, static)  **Status:** `VERIFIED`
+- [x] **GS-0212** — Add a test that the VAD compressed model hash matches the reviewed manifest.  **Evidence:** `tools/check_static.py`, `docs/evidence/static.txt` (Linux, static)  **Status:** `VERIFIED`
+- [ ] **GS-0213** — Validate compressed model size before allocating decompression output.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0214** — Apply a maximum decompressed-size limit to guard against malformed or hostile gzip assets.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0215** — Handle truncated gzip streams with a useful asset-specific error.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0216** — Handle invalid gzip headers with a useful asset-specific error.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0217** — Handle decompression read errors without marking the model ready.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0218** — Verify uncompressed model data is non-empty before calling TinyASR.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0219** — Ensure the correct language-specific ASR asset is paired with the expected language code.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0220** — Ensure the VAD asset used by both models is the intended identical revision.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0221** — Avoid decompressing the same VAD model twice if the TinyASR API permits safe shared reuse.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0222** — If VAD must be duplicated per Models instance, measure and document the extra memory cost.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0223** — Validate TinyASR Models::load errors are propagated with the relevant language and asset name.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0224** — Validate Models::langs contains the intended English language code before creating its session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0225** — Validate Models::langs contains the intended Hindi language code before creating its session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0226** — Fail bilingual readiness if either required language is absent from its model.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0227** — Disallow the current silent one-worker degraded state as the default user experience.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0228** — Allow degraded single-language mode only as an explicit user-visible opt-in, if product owner approves it.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0229** — Display both model loading states separately in the main UI.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0230** — Display the actual failure cause when English model initialization fails.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0231** — Display the actual failure cause when Hindi model initialization fails.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0232** — Add retry logic for transient file-access errors without retrying corrupt assets forever.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0233** — Ensure model paths are resolved relative to the installed executable or documented model directory, not current working directory.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0234** — Validate model files after installation before showing Bilingual Ready.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0235** — Add a self-test command that loads both models and outputs their language inventories.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0236** — Add a self-test command that reports compressed and decompressed asset hashes.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0237** — Ensure self-test output does not claim transcription quality based only on successful model load.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0238** — Include the model manifest and required notices in the installer if redistribution is legally permitted.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0239** — If redistribution is not permitted, change packaging to a lawful model acquisition workflow.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0240** — Ensure the installer never ships an asset marked license-unresolved.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0241** — Ensure the model download/acquisition process verifies hashes before installing an asset.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0242** — Ensure model replacement cannot leave a half-written file that passes the existence check.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0243** — Add a model cache version key so incompatible asset updates cannot reuse stale state.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0244** — Add a low-disk-space error path during model extraction or acquisition.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0245** — Add an access-denied error path for model directories.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0246** — Add a missing-model recovery screen with exact expected filenames and supported repair action.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0247** — Add a test for executable paths containing spaces and non-ASCII characters.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0248** — Add a test for model directories containing non-ASCII Windows path characters.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0249** — Update THIRD_PARTY_NOTICES.md using verified provenance and do not invent copyright holders.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0250** — Update README model requirements and bilingual readiness explanation to match actual runtime behavior.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+
+### 06 — Dual-model worker concurrency, ownership, channels, and failure containment
+**Source anchors:** `app/src/engine.rs`
+
+- [ ] **GS-0251** — Create an explicit WorkerHandle type that owns each model worker sender, join handle, language, and readiness state.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0252** — Retain and join the English worker JoinHandle during application shutdown.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0253** — Retain and join the Hindi worker JoinHandle during application shutdown.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0254** — Propagate worker panic status to the engine coordinator instead of waiting forever on ready_rx.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0255** — Add a bounded timeout for each model worker initialization handshake.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0256** — Ensure a worker always sends exactly one initialization result, including panic and early-return paths.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0257** — Prevent the ready_rx collection loop from hanging when one worker exits before announcing readiness.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0258** — Require both worker readiness acknowledgements before setting global bilingual state to Ready.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0259** — Expose which language worker is missing when readiness fails.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0260** — Prevent Start commands from being accepted while either required worker is unavailable.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0261** — Reject a second Start command while a previous session is active or finalizing.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0262** — Give every dictation an immutable session ID shared by the controller and both workers.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0263** — Include the same session ID and segment sequence on every Feed::Audio message to both workers.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0264** — Replace implicit Begin/End protocol assumptions with a typed worker-session message enum.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0265** — Validate that each worker receives exactly one Begin for each active session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0266** — Validate that each worker receives exactly one terminal End or Abort for each active session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0267** — Prevent a stale End message from finalizing a newer inference session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0268** — Ensure Feed::Abort clears all current session state before the worker accepts another Begin.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0269** — Ensure a worker receiving a disconnected channel exits and releases Models promptly.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0270** — Ensure worker channel disconnection is distinguished from a temporary lack of audio.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0271** — Use a bounded queue capacity derived from the supported audio chunk duration rather than an unexplained constant 6000.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0272** — Document the exact maximum queued audio duration represented by each worker queue capacity.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0273** — Add backpressure behavior when either worker cannot accept an audio segment.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0274** — Do not silently drop audio for only one language while allowing the other to continue.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0275** — If either worker misses a sequence, mark the bilingual session incomplete and prevent a false complete transcript.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0276** — Ensure the two workers receive bit-identical sample data for matching segment IDs.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0277** — Add a test comparing hashes of English and Hindi worker input buffers for the same segment.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0278** — Ensure each worker owns its own TinyASR Session and never shares a mutable session reference.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0279** — Ensure Models lifetime outlives every Session created from that model.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0280** — Keep model state on the worker thread if TinyASR thread-safety requirements demand thread affinity.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0281** — Validate TinyASR model thread count settings against total CPU oversubscription from two workers.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0282** — Benchmark total recognizer thread count with two models active and choose an explicit budget.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0283** — Prevent a worker result channel from blocking indefinitely when the coordinator has cancelled the session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0284** — Use a bounded result-wait timeout with a diagnostic error for stuck inference.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0285** — Ensure one worker returning an error does not cause the other worker result to be silently discarded.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0286** — Collect per-worker inference duration and segment completion status without logging transcript content.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0287** — Add a worker watchdog that detects unexpected inactivity without killing valid long inference.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0288** — Add a controlled worker restart policy for recoverable failures, not an infinite restart loop.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0289** — Ensure worker restart reloads the correct language model and revalidates its hash.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0290** — Ensure worker restart cannot attach to or accept stale audio from a previous session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0291** — Add an explicit Degraded state and require user consent before using only one language.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0292** — Prevent the UI from displaying Bilingual Ready while one model is loading or restarting.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0293** — Ensure cancellation reaches both workers even if one bounded queue is full.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0294** — Use nonblocking or priority cancellation signalling so audio backpressure cannot prevent Abort.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0295** — Ensure an application exit closes both worker channels and wakes blocked receivers.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0296** — Add tests for English worker failure while Hindi remains healthy.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0297** — Add tests for Hindi worker failure while English remains healthy.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0298** — Add tests for both workers failing at initialization.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0299** — Add tests for worker panic during push and during finish.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0300** — Add tests for cancellation while both workers have queued audio.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+
+### 07 — Microphone discovery, CPAL device selection, capture callback, and device failures
+**Source anchors:** `app/src/engine.rs, app/src/main.rs`
+
+- [ ] **GS-0301** — Remove the one-time microphone enumeration in main.rs as the only discovery point and add a refreshable device service.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0302** — Enumerate microphone devices with stable IDs where CPAL/host APIs expose them.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0303** — Display a friendly microphone name and a separate stable identifier in diagnostics.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0304** — Handle two microphones with identical friendly names without selecting the wrong one.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0305** — Identify and display the current default input device accurately.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0306** — Persist microphone selection using a stable identifier and gracefully migrate old friendly-name settings.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0307** — Revalidate the selected microphone immediately before opening its stream.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0308** — If the selected microphone is absent, request a user decision instead of silently changing microphones.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0309** — If an explicit fallback-to-default option exists, show the fallback device name before recording begins.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0310** — Handle no-input-device enumeration without panicking or leaving the UI in PREPARING.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0311** — Handle input_devices enumeration errors with host-specific diagnostic context.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0312** — Handle default_input_device returning None with a recoverable UI message.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0313** — Handle default_input_config errors and show the device name in the error.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0314** — Enumerate supported input configurations when the default format cannot be opened.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0315** — Choose a supported sample rate and format using an explicit selection policy.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0316** — Add support for additional CPAL sample formats actually reported by common Windows microphones.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0317** — Add a unit test for F32 sample conversion.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0318** — Add a unit test for I16 sample conversion.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0319** — Add a unit test for U16 sample conversion and verify its silence midpoint behavior.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0320** — Add a unit test for I32 sample conversion.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0321** — Add or explicitly reject I8/U8 and other formats with a specific error rather than an unexplained generic failure.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0322** — Validate that channel count is greater than zero before using chunks_exact.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0323** — Handle callback buffers whose sample count is not a multiple of channel count without silently discarding diagnostic evidence.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0324** — Downmix stereo with a documented channel weighting policy and avoid clipping when summing channels.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0325** — Check input samples for NaN and infinity before adding them to the ring buffer.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0326** — Clamp or reject samples outside the expected normalized range using a documented policy.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0327** — Keep the CPAL audio callback free of heap allocation and blocking synchronization.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0328** — Keep the CPAL audio callback free of UI calls, logging, file I/O, and model inference.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0329** — Use a callback error handler that records the device error safely and wakes the coordinator.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0330** — Distinguish device unplug, unsupported format, permission denial, and generic stream failure.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0331** — Handle stream.play failure and release the stream object cleanly.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0332** — Handle device removal during capture and stop the session without deadlocking.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0333** — Handle device switch requests during active dictation with an explicit reject-or-stop policy.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0334** — Refresh devices after WM_DEVICECHANGE or an equivalent supported host notification.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0335** — Handle microphone reconnection without requiring application restart.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0336** — Handle default-device changes while the application is idle.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0337** — Prevent an old callback from writing into a ring buffer after a new session has started.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0338** — Associate every capture callback with its dictation session ID.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0339** — Add a microphone test mode that captures a short sample without invoking transcription.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0340** — Add a genuine input-level meter test using measured microphone samples.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0341** — Ensure the listening UI is not shown until stream.play succeeds and audio capture is confirmed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0342** — Handle three seconds of no samples as a device-start failure without losing a clean shutdown path.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0343** — Make the no-audio timeout configurable only if user-facing settings are justified.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0344** — Add a clear privacy indicator while the microphone stream is active.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0345** — Ensure microphone capture stops immediately on cancellation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0346** — Ensure microphone capture stops on system suspend and session lock as designed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0347** — Ensure microphone capture releases the exclusive/shared device handle at the end of every session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0348** — Add a deterministic fake AudioSource used by tests so capture processing can run without a physical microphone.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0349** — Add Windows manual test instructions for USB, Bluetooth, laptop array, and default microphones.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0350** — Add tests for device enumeration changing between startup and dictation start.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+
+### 08 — Audio DSP, ring buffer, resampling, timing, and loss accounting
+**Source anchors:** `app/src/engine.rs`
+
+- [ ] **GS-0351** — Define a documented audio format contract at the capture-to-recognizer boundary: mono, f32, 16 kHz, normalized range.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0352** — Validate the captured sample rate before constructing the Rubato resampler.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0353** — Validate the Rubato constructor parameters against the pinned 0.15 API and document chunk semantics.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0354** — Add a direct 16 kHz pass-through test that proves samples are not altered unnecessarily.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0355** — Add a 44.1 kHz to 16 kHz conversion test using a known-duration signal.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0356** — Add a 48 kHz to 16 kHz conversion test using a known-duration signal.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0357** — Add a 22.05 kHz conversion test if supported by the selected resampler configuration.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0358** — Add a non-integer-rate conversion test and verify output duration within a defined tolerance.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0359** — Verify resampler output frame count over many consecutive chunks without accumulated drift.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0360** — Verify resampler continuity across CPAL callback boundaries.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0361** — Verify resampler continuity across ring-buffer wraparound.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0362** — Ensure the resampler receives exactly the number of input frames required by input_frames_next.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0363** — Ensure partially filled pending audio is retained until enough frames are available.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0364** — Define and test end-of-stream flush behavior for the final partial chunk.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0365** — Replace unexplained two-pass zero padding with a documented resampler-tail flush based on Rubato behavior.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0366** — Ensure the flush does not append a perceptible artificial silence tail to the recognizer input.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0367** — Ensure the direct 16 kHz path drains pending audio before sending End.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0368** — Ensure stopping capture cannot race with a callback that is still producing samples.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0369** — Choose ring-buffer capacity based on latency and worst-case worker delay, then document it in milliseconds.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0370** — Add overflow counters rather than relying only on a global LOST boolean.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0371** — Distinguish capture ring overflow from English worker queue overflow and Hindi worker queue overflow.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0372** — Ensure one worker queue overflow is not misreported as a generic microphone problem.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0373** — Add per-session sample counters before and after resampling.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0374** — Add per-session frame counters delivered to the English model.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0375** — Add per-session frame counters delivered to the Hindi model.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0376** — Assert English and Hindi receive equal frame counts for all complete segments.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0377** — Add audio segment sequence numbers and assert monotonic ordering at both workers.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0378** — Add tests for a callback delivering empty input.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0379** — Add tests for a callback delivering a single complete frame.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0380** — Add tests for a callback delivering a buffer with multiple channel frames.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0381** — Add tests for ring buffer full behavior and recovery after the consumer drains it.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0382** — Add tests for a prolonged consumer stall and verify bounded memory usage.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0383** — Add a NaN/Inf injection test and ensure invalid values never reach TinyASR.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0384** — Add clipping detection or a documented clipping counter for samples near full scale.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0385** — Ensure RMS measurement uses fresh samples only and cannot divide by zero.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0386** — Compute peak and RMS separately if both are displayed, with correct smoothing.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0387** — Use a monotonic clock for audio session duration and processing latency.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0388** — Ensure samples_seen counts source-rate samples rather than resampled samples and name the metric accordingly.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0389** — Calculate real-time factor using consistent audio duration and wall-clock intervals.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0390** — Expose audio-loss warnings before transcript delivery, not only after injection.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0391** — Prevent incomplete transcripts from being labelled fully delivered without a warning.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0392** — Ensure all pending buffers are released when Cancel occurs.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0393** — Ensure audio buffers are not retained beyond the session after both workers finish.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0394** — Profile pending.drain behavior and replace repeated front-drain with a more efficient buffer strategy if needed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0395** — Avoid allocating a new ready vector for every tiny callback when reusable storage is safe.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0396** — Ensure Arc audio fan-out does not clone the underlying sample vector for the second worker.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0397** — Add an offline WAV AudioSource that feeds the same preprocessing and fan-out path as CPAL.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0398** — Add deterministic tests proving the WAV AudioSource and microphone source produce the same recognizer-format contract.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0399** — Add an audio pipeline report with sample counts, overflow counts, rate conversion, and segment duration.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0400** — Add an underflow test that verifies temporary absence of samples does not get mistaken for permanent microphone failure before the documented timeout.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+
+### 09 — Voice activity detection, segmentation, session finalization, and cancellation
+**Source anchors:** `app/src/engine.rs, app/src/engine/vad.rs if created`
+
+- [ ] **GS-0401** — Confirm whether TinyASR Sessions already run Silero VAD internally and document the exact ownership of VAD in the pipeline.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0402** — Prevent creating a second independent VAD stage if TinyASR already performs the required segmentation internally.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0403** — Validate the VAD model input tensor format against the actual TinyASR implementation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0404** — Validate the VAD sample-rate requirement against the actual Silero model metadata.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0405** — Add a VAD initialization failure state distinct from ASR model failure.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0406** — Add a test for silence-only audio and verify no false transcript is inserted.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0407** — Add a test for speech onset after initial silence and verify initial phonemes are retained.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0408** — Add a test for speech ending with a low-energy consonant and verify trailing audio is preserved.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0409** — Add a test for a short pause inside one sentence and verify it does not split or lose words.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0410** — Add a test for a long pause between separate utterances and verify the session policy is deterministic.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0411** — Add a test for quiet speech and document the minimum input level that the engine handles reliably.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0412** — Add a test for loud speech and confirm the capture path does not clip samples.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0413** — Add a test for background noise without speech and measure false activation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0414** — Add a test for music plus speech and record expected limitations.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0415** — Add a test for a speaker breathing near the microphone and check false speech segmentation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0416** — Add a test for speech beginning immediately after the shortcut is pressed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0417** — Add a test for speech continuing while the Stop shortcut is pressed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0418** — Add a test for a trailing word spoken immediately before Stop.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0419** — Ensure the capture stream stops before the final audio drain begins.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0420** — Ensure all already captured samples are sent to both models before End is sent.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0421** — Ensure End is sent only after every queued Audio message for that session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0422** — Ensure End and Abort cannot both be delivered for the same worker session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0423** — Ensure Cancel while recording discards uncommitted hypotheses and sends no text.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0424** — Ensure Cancel while inference is finalizing discards results before text insertion.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0425** — Ensure Cancel during text delivery has a documented boundary and cannot duplicate partial text.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0426** — Add a cancellation token checked between expensive inference operations if the TinyASR API permits it.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0427** — If TinyASR cannot cancel in-flight inference, document the limitation and prevent its eventual result from being committed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0428** — Add a maximum session duration or memory policy with an explicit user-facing warning before the limit.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0429** — Handle an utterance that exceeds TinyASR's supported session duration without silent truncation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0430** — Add sequence numbers to segment start, audio, end, and abort messages.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0431** — Prevent stale messages from a previous recording entering the next session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0432** — Add a state-transition test for IDLE → PREPARING → LISTENING → FINALIZING → IDLE.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0433** — Add a state-transition test for PREPARING → ERROR → IDLE when microphone open fails.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0434** — Add a state-transition test for LISTENING → CANCELLED → IDLE.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0435** — Add a state-transition test for FINALIZING → ERROR → IDLE when one worker fails.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0436** — Prevent the brooch timer from showing Listening before the audio stream has successfully started.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0437** — Ensure VAD and audio level indicators use the same session identity as the active dictation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0438** — Ensure VAD state resets between consecutive dictation sessions.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0439** — Ensure per-session transcript word buffers are cleared only after results are safely delivered or retained.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0440** — Add a test proving a failed session does not contaminate the next session with prior words.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0441** — Add a test for rapid start-stop-start sequences.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0442** — Add a test for repeated Stop commands during finalization.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0443** — Add a test for Cancel arriving while the worker result channel is blocked.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0444** — Add a test for application exit during active VAD processing.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0445** — Add a test for sleep/resume while recording.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0446** — Add a test for audio device removal during a VAD-active segment.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0447** — Add a diagnostic field describing whether a final transcript is complete, partial, cancelled, or unavailable.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0448** — Ensure only a complete, non-cancelled, accepted transcript can enter the delivery stage.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0449** — Add a recorded-audio integration test that exercises capture-format conversion, VAD, and both TinyASR sessions.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0450** — Add a finalization-race test where Stop arrives during an empty-audio interval and ensure no stale VAD or ASR session remains active.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+
+### 10 — Bilingual fusion, code-switching, timestamp alignment, and language decision logic
+**Source anchors:** `app/src/fusion.rs, app/src/engine.rs, docs/BI-LINGUAL-RECOGNITION.md`
+
+- [ ] **GS-0451** — Remove the COMMON-word percentage rule as the sole phrase-language selection mechanism.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0452** — Remove the assumption that a phrase with fewer than 30 percent English function words is Hindi.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0453** — Remove the vocabulary-only path that drops all unlisted English technical words from the Hindi hypothesis.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0454** — Preserve the unmodified English and Hindi hypotheses in a session result object until fusion completes.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0455** — Preserve source-model identity for every candidate word used in the fusion stage.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0456** — Preserve start and end timestamps when sorting candidate words.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0457** — Validate timestamp units and document whether TinyASR reports seconds, milliseconds, or frame offsets.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0458** — Validate that every candidate word has finite start and end timestamps.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0459** — Reject or quarantine words with end timestamps earlier than start timestamps.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0460** — Handle overlapping hypotheses from the two models without blindly merging all words.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0461** — Create an alignment layer that compares temporal overlap and lexical/script evidence for candidate words.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0462** — Use Devanagari script detection as one signal, not as a complete language classifier.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0463** — Use Latin script detection as one signal, not as a complete English classifier.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0464** — Preserve Hindi loanwords written in Latin script when the model output indicates that form.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0465** — Preserve English technical vocabulary inside a Hindi sentence without requiring a manually maintained allowlist.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0466** — Preserve Hindi words inside an English sentence when they are spoken as Hindi.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0467** — Handle an utterance beginning in Hindi and ending in English without a pause.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0468** — Handle an utterance beginning in English and ending in Hindi without a pause.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0469** — Handle alternating English-Hindi-English clauses within one continuous utterance.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0470** — Handle a single English word embedded between two Hindi phrases.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0471** — Handle a single Hindi word embedded between two English phrases.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0472** — Handle code-switching at clause boundaries without requiring 0.6 seconds of silence.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0473** — Make pause duration a contextual segmentation signal rather than the only fusion boundary.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0474** — Add deterministic alignment tests for equal timestamps with different scripts.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0475** — Add deterministic alignment tests for partially overlapping word intervals.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0476** — Add deterministic alignment tests for a word recognized by only the English model.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0477** — Add deterministic alignment tests for a word recognized by only the Hindi model.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0478** — Add deterministic alignment tests for different word counts across model hypotheses.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0479** — Add deterministic alignment tests for phrase insertions and deletions.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0480** — Add deterministic alignment tests for duplicate words produced by both models.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0481** — Add deterministic alignment tests for repeated words intentionally spoken twice.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0482** — Add a tie-break policy for equally plausible hypotheses and document the evidence used.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0483** — Never invent confidence scores because the current TinyASR Word type exposes no confidence field.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0484** — If a future API exposes confidence, validate its range and semantics before using it.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0485** — Build a bilingual evaluation corpus containing English-only speech with multiple sentence types.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0486** — Build a bilingual evaluation corpus containing Hindi-only speech in Devanagari output.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0487** — Build a bilingual evaluation corpus containing Hinglish in Latin and Devanagari scripts.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0488** — Build a corpus containing common English technical terms spoken within Hindi sentences.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0489** — Build a corpus containing Hindi nouns and particles spoken inside English sentences.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0490** — Build a corpus containing names, numbers, dates, URLs, and software terminology.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0491** — Add a reference transcript format that preserves intended script and code-switch boundaries.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0492** — Calculate word error rate separately for English-only, Hindi-only, and mixed-language test clips.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0493** — Calculate script preservation rate for mixed Hindi-English clips.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0494** — Calculate duplicate-word rate after fusion.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0495** — Calculate dropped-content rate after fusion.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0496** — Compare fusion output with both raw hypotheses and retain the raw options for diagnostics.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0497** — Fail the fusion regression suite when a correct token is lost relative to the annotated reference.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0498** — Keep vocabulary.txt as an optional user correction lexicon, not a required bilingual fusion engine.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0499** — Add an editable vocabulary test covering Devanagari, Latin terms, mixed case, and punctuation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0500** — Add a test for no vocabulary file and verify the baseline bilingual engine still works.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+
+### 11 — Transcript word assembly, punctuation, script preservation, and delivery semantics
+**Source anchors:** `app/src/deliver.rs, app/src/engine.rs, app/src/fusion.rs`
+
+- [ ] **GS-0501** — Write a transcript assembly module with tests independent of Windows SendInput.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0502** — Preserve TinyASR Word.join semantics exactly and document the meaning of join.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0503** — Add tests for Hindi word spacing when join is false.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0504** — Add tests for Devanagari danda attachment when join is true.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0505** — Add tests for Latin punctuation attachment when join is true.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0506** — Add tests for opening and closing quotation marks with appropriate spacing.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0507** — Add tests for commas, full stops, question marks, and exclamation marks.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0508** — Add tests for mixed Devanagari and Latin text in the same assembled sentence.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0509** — Add tests for Arabic numerals adjacent to Hindi words.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0510** — Add tests for decimal points, percentages, and common numeric punctuation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0511** — Ensure Unicode normalization does not split or delete combining marks in Devanagari.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0512** — Choose and document a Unicode normalization policy that preserves semantically equivalent text.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0513** — Ensure trimming a Word.text value does not remove meaningful internal whitespace or script marks.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0514** — Handle empty Word.text values without inserting accidental spaces.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0515** — Handle words containing embedded whitespace without double-spacing the transcript.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0516** — Preserve repeated words that are genuinely spoken rather than treating all repetitions as duplicates.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0517** — Ensure model overlap deduplication happens in fusion, not by deleting repeated final transcript tokens indiscriminately.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0518** — Preserve the original order of words after timestamp sorting.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0519** — Use a deterministic stable sort for equal timestamps.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0520** — Handle malformed or non-finite timestamps without panicking during sorting.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0521** — Add transcript metadata for source session ID and completion status.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0522** — Add transcript metadata for whether bilingual fusion used both models.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0523** — Add transcript metadata for audio-loss warnings.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0524** — Prevent transcript assembly from mutating the raw model hypotheses.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0525** — Ensure a second commit in one session receives spacing based on the previous committed word state.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0526** — Ensure transcript assembly state resets between independent dictation sessions.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0527** — Ensure the first word of a new session does not inherit a leading space from a previous session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0528** — Ensure punctuation-only commits do not corrupt the wrote flag.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0529** — Add tests for a model returning no committed words followed by finish() words.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0530** — Add tests for partial commits followed by final commits without duplication.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0531** — Add tests for finish() returning an empty vector.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0532** — Add tests for one model returning words while the other returns none.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0533** — Add tests for one model returning a malformed transcript while the other is valid.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0534** — Ensure an incomplete or audio-loss transcript is visibly labelled partial.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0535** — Ensure cancelled transcript content never reaches the insertion path.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0536** — Ensure final transcript text is retained when target focus validation rejects insertion.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0537** — Add a transcript recovery buffer with an explicit maximum size and overflow policy.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0538** — Add a Copy Transcript action for retained, not-typed text.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0539** — Prevent Copy Transcript from copying unrelated diagnostic logs by default.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0540** — Add a safe retry action for a retained transcript that rechecks focus before insertion.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0541** — Ensure retry insertion cannot append the same already-sent prefix twice.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0542** — Add a delivery ledger recording character ranges accepted by SendInput and retained locally.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0543** — Use UTF-16 code-unit counts consistently when reporting Windows input progress.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0544** — Distinguish recognized words, fused words, assembled characters, accepted input events, and undelivered remainder in diagnostics.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0545** — Ensure the message “No words were recognized” is not shown when words were recognized but held because focus changed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0546** — Ensure the message “Sent N characters” counts Unicode scalar values or UTF-16 units consistently and labels the chosen unit.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0547** — Add tests proving the same transcript string is produced regardless of how the same committed words are batched.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0548** — Add tests for a long transcript spanning multiple SendInput batches.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0549** — Add tests for a transcript containing emoji or supplementary characters if supported by the ASR output.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0550** — Update README examples so they reflect actual spacing, punctuation, and mixed-script output behavior.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+
+### 12 — Foreground target snapshot, focused child control, session binding, and focus safety
+**Source anchors:** `app/src/main.rs, app/src/deliver.rs, new app/src/target.rs`
+
+- [ ] **GS-0551** — Create an immutable TargetSnapshot type containing top-level HWND, focused child HWND, process ID, thread ID, and capture timestamp.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0552** — Capture the target snapshot immediately when WM_HOTKEY starts a new dictation session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0553** — Capture the focused child using GetGUIThreadInfo before creating or showing the brooch popup.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0554** — Move focused-child capture out of Delivery::new because that currently happens later during microphone setup.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0555** — Pass the same immutable target snapshot through Cmd::Start, the engine, inference result, and delivery.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0556** — Attach the dictation session ID to the target snapshot and reject cross-session reuse.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0557** — Ensure a stop-hotkey event cannot overwrite the start-time TargetSnapshot.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0558** — Ensure a second WM_HOTKEY during FINALIZING cannot capture a new target for the existing session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0559** — Capture the target before any main-window show, popup show, tray activation, or diagnostic window activation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0560** — Ensure the brooch HWND is never accepted as a user typing target.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0561** — Ensure the Garden Scribe main HWND and child controls are never accepted as external typing targets.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0562** — Handle GetForegroundWindow returning null by refusing insertion and retaining the transcript.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0563** — Handle GetGUIThreadInfo failure by recording a safe unknown-focus state, not by assuming the top-level HWND is the child control.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0564** — Validate the captured top-level HWND with IsWindow immediately before any focus-sensitive operation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0565** — Validate the captured focused child HWND with IsWindow before delivery.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0566** — Validate the process ID still matches the captured target process ID.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0567** — Validate the thread ID still matches the captured target thread ID where applicable.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0568** — Detect when the target process exits during model inference.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0569** — Detect when the target window is destroyed and recreated by the target application.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0570** — Detect when the focused child changes within the same top-level window.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0571** — Detect when the foreground top-level window changes during dictation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0572** — Define whether focus changes during recording invalidate delivery or require explicit user confirmation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0573** — Define whether focus changes during inference invalidate delivery or require a manual retry.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0574** — Never automatically force foreground activation of the original app if the user deliberately switched elsewhere.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0575** — Never automatically force foreground activation of the brooch popup.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0576** — Never call SetFocus on the brooch as part of any popup transition.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0577** — Never call SetForegroundWindow on the brooch HWND.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0578** — Ensure all target snapshot fields are read-only after the session begins.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0579** — Ensure target snapshot values are not stored in global mutable state shared across sessions.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0580** — Add a target-state diagnostic reason enum for missing target, target closed, focus changed, app self-target, and permissions/integrity mismatch.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0581** — Add a unit test for target snapshot equality across start, stop, and finish events.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0582** — Add a unit test proving the target snapshot cannot be replaced by a later foreground window.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0583** — Add a Win32 integration test that captures a Notepad-like test window and its EDIT child.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0584** — Add a Win32 integration test that displays the brooch and asserts GetForegroundWindow is still the test window.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0585** — Add a Win32 integration test that clicks the brooch and verifies the test input control remains focused.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0586** — Add a Win32 integration test that right-clicks the brooch and verifies cancellation does not activate it.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0587** — Add a Win32 integration test that changes foreground windows during inference and verifies no text enters the wrong window.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0588** — Add a Win32 integration test that destroys the target window before delivery and verifies the transcript is retained.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0589** — Add a Win32 integration test where the focused child changes but top-level window remains the same.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0590** — Add a Win32 integration test where the target app exits during recording.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0591** — Add a Win32 integration test where dictation is started while Garden Scribe itself is foreground.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0592** — Ensure self-target sessions display a clear message and never pretend text was typed into an external application.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0593** — Ensure the original focused control is retained in logs only as numeric diagnostic metadata, not arbitrary window text.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [x] **GS-0594** — Document Windows integrity-level restrictions when Garden Scribe and target applications run elevated differently.  **Evidence:** `tools/check_static.py`, `docs/evidence/static.txt` (Linux, static)  **Status:** `VERIFIED`
+- [ ] **GS-0595** — Add a specific error state for input blocked by UIPI or target privilege mismatch.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0596** — Add a user-facing recovery path when target focus is no longer safe.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0597** — Ensure a target snapshot is destroyed and its handles are not used after session completion.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0598** — Add a regression test for the exact reported Alt+Space → popup → speak → stop → no-typing bug.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0599** — Add a release gate requiring a successful focus-preservation integration result before calling the app usable.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0600** — Add an integrity-level test plan for standard and elevated target processes and ensure blocked UIPI cases retain text without attempting unsafe focus changes.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+
+### 13 — Unicode SendInput, partial delivery, modifier release, and transcript recovery
+**Source anchors:** `app/src/deliver.rs`
+
+- [ ] **GS-0601** — Validate the INPUT union layout and cbSize passed to SendInput for the selected windows-sys version.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0602** — Check the number of INPUT events accepted by SendInput and classify zero, partial, and complete results.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0603** — Handle SendInput returning zero with a useful GetLastError diagnostic.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0604** — Handle odd accepted event counts without leaving a Unicode key-down state active.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0605** — Check the result of the cleanup key-up SendInput call after an odd partial result.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0606** — Ensure the partial-send remainder begins at the first code unit not fully delivered.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0607** — Add property tests for remainder() across every possible accepted-event count for short strings.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0608** — Add property tests for remainder() when the string begins with a UTF-16 surrogate pair.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0609** — Add property tests for surrogate pairs in the middle of a transcript.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0610** — Add property tests for multiple supplementary characters adjacent to Devanagari text.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0611** — Ensure partial delivery never duplicates the already accepted prefix on retry.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0612** — Ensure the remainder function does not split a surrogate pair at a batch boundary.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0613** — Consider grapheme-cluster boundaries for combining Devanagari sequences when determining safe retry boundaries.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0614** — Add tests for a Devanagari vowel sign at the beginning of a retained remainder.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0615** — Add tests for a virama and conjunct sequence split near a batching boundary.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0616** — Ensure all Unicode text uses KEYEVENTF_UNICODE with the expected UTF-16 unit ordering.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0617** — Add tests for a Latin ASCII string and verify the expected two INPUT events per UTF-16 unit.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0618** — Add tests for Hindi Devanagari words and verify key-up pairing.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0619** — Add tests for mixed Hindi-English text and punctuation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0620** — Add tests for emoji and supplementary plane symbols if supported by the Windows input path.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0621** — Wait for Alt, Ctrl, Shift, and Windows modifier keys to be released before insertion.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0622** — Use GetAsyncKeyState high-bit semantics correctly and document the polling policy.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0623** — Add a bounded timeout for held modifiers and report timeout instead of silently injecting shortcuts.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0624** — Do not sleep on an audio callback, UI thread, or window procedure while waiting for modifiers.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0625** — Handle the Alt modifier state caused by the global Alt+Space shortcut without injecting an arbitrary undocumented key.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0626** — Remove or justify the current 0xE8 mask key after a reproducible Windows test proves its behavior.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0627** — Ensure key release events are sent even when insertion is cancelled between batches.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0628** — Ensure insertion batches do not exceed safe practical SendInput limits.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0629** — Use a batch size that can be tested and tuned without changing transcript assembly semantics.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0630** — Add delay or synchronization only where the target application requires it and measure its effect.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0631** — Check the target context immediately before every separate insertion batch.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0632** — Stop sending remaining batches as soon as target focus changes.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0633** — Retain unsent text locally when the target changes after a partial insertion.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0634** — Distinguish a partially delivered transcript from a fully delivered transcript in the UI.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0635** — Ensure Delivery::report does not claim success when all text was retained and none was sent.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0636** — Ensure Delivery::report reports both sent and retained content when partial success occurs.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0637** — Fix the current held-text concatenation policy so successive commits preserve exact ordering and spacing.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0638** — Prevent an empty assembled string from changing the delivery state.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0639** — Ensure a fully successful delivery clears the retained-remainder state.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0640** — Add a test proving a partial send followed by focus loss does not send the remaining text elsewhere.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0641** — Add an integration test that types a Hindi sentence into a native EDIT control.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0642** — Add an integration test that types a mixed Hindi-English sentence into a native EDIT control.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0643** — Add an integration test for a long text block with multiple SendInput batches.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0644** — Add an integration test for a control that rejects or filters Unicode input.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0645** — Add a clipboard fallback only if it preserves the previous clipboard data and restores it without a race.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0646** — If clipboard fallback cannot be made safe, remove it and offer explicit Copy Transcript instead.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0647** — Never overwrite the clipboard silently as a side effect of dictation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0648** — Add a delivery result enum for Complete, Partial, RejectedFocus, TargetGone, and InputBlocked.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0649** — Expose delivery results to the main UI and keep the full retained transcript accessible.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0650** — Add a release gate for successful real Windows Unicode insertion into a focused external control.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+
+### 14 — Global shortcut registration, key-state handling, conflicts, and Alt+Space behavior
+**Source anchors:** `app/src/main.rs, app/src/deliver.rs`
+
+- [ ] **GS-0651** — Keep the primary Alt+Space shortcut only if native Windows behavior is verified across target applications.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0652** — Test Alt+Space in Notepad and verify it does not open the target window system menu after modifier release.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0653** — Test Alt+Space in browsers and verify it does not trigger browser menu commands.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0654** — Test Alt+Space in code editors and verify it does not invoke an editor command.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0655** — Test the Ctrl+Alt+Space fallback independently of the primary shortcut.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0656** — Test the Ctrl+Shift+Space alternative independently of the primary shortcut.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0657** — Add a configurable shortcut structure instead of hardcoding the three options in a fixed array.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0658** — Validate shortcut combinations before calling RegisterHotKey.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0659** — Disallow bare modifier-only shortcuts.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0660** — Disallow shortcuts that contain unsupported modifier combinations.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0661** — Display the exact reason when RegisterHotKey fails.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0662** — Keep the previous registered shortcut active until a new shortcut has successfully registered.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0663** — Rollback a failed shortcut change without leaving no shortcut registered.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0664** — Unregister the previous shortcut only after the new one is validated and registration succeeds.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0665** — Check the return value from every UnregisterHotKey call.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0666** — Ensure the registered hotkey ID is unique within the application.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0667** — Ensure the hotkey is unregistered on every shutdown path.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0668** — Ensure the hotkey is unregistered when the main window is destroyed unexpectedly.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0669** — Ensure repeated start events caused by keyboard auto-repeat do not create multiple sessions.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0670** — Use MOD_NOREPEAT where supported and test actual repeated-key behavior.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0671** — Add an explicit hotkey registration state in the main UI.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0672** — Add a keyboard shortcut capture control that records a real key chord.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0673** — Prevent the shortcut capture control from recording the currently configured hotkey as a dictation start.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0674** — Add an escape/cancel behavior to shortcut capture.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0675** — Add a timeout for shortcut capture and restore the previous setting.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0676** — Add conflict messaging when Windows or another application owns the requested shortcut.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0677** — Never claim a shortcut is active unless RegisterHotKey returned success.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0678** — Prevent the fallback registration result from being hidden when the primary shortcut fails.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0679** — Ensure settings display the fallback shortcut actually registered, not the requested primary shortcut.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0680** — Ensure pressing a shortcut while models load reports model state but does not alter target state.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0681** — Ensure pressing the shortcut while dictation is PREPARING stops or cancels according to one documented policy.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0682** — Ensure pressing the shortcut while LISTENING sends exactly one Stop command.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0683** — Ensure pressing the shortcut while FINALIZING does not enqueue additional commands.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0684** — Ensure pressing the shortcut while IDLE captures the foreground target before any popup or main-window action.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0685** — Ensure pressing the shortcut while an internal dialog has focus does not send speech into the dialog.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0686** — Ensure shortcut modifiers are released before first transcript injection.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0687** — Ensure Shift and Windows key states are included in insertion-safety checks.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0688** — Ensure synthetic key events used to suppress Alt menu activation do not leak to the target application.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0689** — Replace the undocumented 0xE8 tap with a supported and measured Alt-handling strategy.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0690** — Add diagnostics for the exact message ID, hotkey ID, active state, and captured target session.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0691** — Add tests for shortcut registration failure followed by successful fallback registration.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0692** — Add tests for all supported shortcut settings values and invalid indices.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0693** — Add tests for a corrupted key.txt legacy setting containing a negative number.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0694** — Add tests for a corrupted key.txt legacy setting containing a very large integer.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0695** — Add tests for two rapid shortcut presses within the PREPARING interval.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0696** — Add tests for a shortcut press while the main window is foreground.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0697** — Add tests for a shortcut press while the brooch is visible but not active.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0698** — Add a native Windows keyboard injection regression test for Alt+Space modifier release.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0699** — Document known system-reserved shortcut conflicts and how users can select an alternate.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0700** — Add a final acceptance checklist for hotkey start, stop, cancellation, and target preservation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+
+### 15 — Floating brooch Win32 window, layered rendering, hit testing, and monitor placement
+**Source anchors:** `app/src/brooch.rs, app/src/main.rs`
+
+- [ ] **GS-0701** — Check RegisterClassW for the GardenBrooch window class and handle registration failure.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0702** — Check CreateWindowExW for a null brooch HWND and prevent the application from pretending the popup exists.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0703** — Validate all five BGRA asset byte lengths against width × height × 4 before using them.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0704** — Validate that each brooch asset is top-down 32-bit BGRA as expected by the DIB header.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0705** — Validate premultiplied alpha requirements for UpdateLayeredWindow and correct assets if necessary.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0706** — Check CreateCompatibleDC for failure before creating a DIB section.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0707** — Check CreateDIBSection for failure and record GetLastError.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0708** — Check SelectObject return values and handle HGDI_ERROR.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0709** — Check GetMonitorInfoW return values before reading rcWork.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0710** — Check UpdateLayeredWindow return values and surface rendering errors.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0711** — Keep every created HDC, HBITMAP, and selected object paired with correct restoration and destruction.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0712** — Ensure the bitmap is not deleted while it remains selected into a DC.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0713** — Use the target monitor DPI instead of GetDpiForSystem when selecting the brooch asset size.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0714** — Handle different DPI values across monitors when the popup is moved or the foreground target changes screens.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0715** — Place the popup within the monitor work area while respecting taskbar placement and reserved screen edges.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0716** — Handle a monitor with negative desktop coordinates.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0717** — Handle a target window on a secondary monitor with a different scaling factor.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0718** — Handle monitor disconnection while the popup is visible.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0719** — Handle taskbar relocation and work-area changes while the popup is visible.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0720** — Add a configurable popup placement policy such as bottom-center or remembered position.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0721** — Implement drag-to-move behavior without activating the brooch window.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0722** — Persist the brooch position in device-independent coordinates rather than raw physical pixels.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0723** — Restore the saved brooch position after a display resolution change.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0724** — Clamp restored popup coordinates so the brooch cannot remain entirely off-screen.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0725** — Implement a WM_NCHITTEST policy appropriate for draggable and clickable non-activating regions.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0726** — Implement a WM_MOUSEACTIVATE response that preserves MA_NOACTIVATE for all relevant mouse interactions.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0727** — Handle WM_LBUTTONDOWN and WM_LBUTTONUP deliberately instead of relying only on message-pump inspection.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0728** — Handle WM_RBUTTONUP cancellation inside the brooch window procedure or through a documented message route.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0729** — Ensure clicking the brooch does not activate the topmost popup or alter the original focused child control.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0730** — Ensure double-clicking the brooch cannot accidentally start two dictation sessions.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0731** — Ensure the popup has no taskbar button and does not appear in Alt+Tab.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0732** — Ensure the popup remains visually topmost without forcing itself into the foreground activation order.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0733** — Ensure the popup is hidden when idle and destroyed cleanly on application exit.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0734** — Ensure popup creation and destruction does not leak a registered window class or GDI resources.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0735** — Add an explicit popup visibility setting and honor it when starting dictation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0736** — If the popup is disabled, keep status accessible in the main app and tray without changing focus.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0737** — Add a screen-reader or accessible status equivalent when the brooch is only visual.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0738** — Add a debug overlay mode that shows popup HWND, monitor, DPI, alpha, and state without shipping by default.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0739** — Add a diagnostic check that popup HWND never equals GetForegroundWindow during normal use.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0740** — Add a diagnostic check that the original target remains foreground after every brooch show/update call.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0741** — Add a native Win32 test for SW_SHOWNOACTIVATE and UpdateLayeredWindow interaction.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0742** — Add a native Win32 test for SetWindowPos with SWP_NOACTIVATE if used by the popup.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0743** — Add a native Win32 test for layered-window alpha at 0, intermediate, and full opacity.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0744** — Add a native Win32 test for popup display while a standard EDIT child is focused.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0745** — Add a native Win32 test for mouse hover and click while the EDIT child remains focused.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0746** — Add a resource test that repeats popup show/hide 1,000 times and checks GDI handle counts.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0747** — Add a multi-monitor test with mixed DPI scaling when an interactive runner is available.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0748** — Remove unused artwork size variants only after proving they are not required for supported DPI bands.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0749** — Ensure the brooch artwork remains the original supplied art and is not replaced by generic icons.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0750** — Document all popup window styles and explain why each one is required.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+
+### 16 — Popup animation engine, state transitions, rendering performance, and motion preferences
+**Source anchors:** `app/src/main.rs, app/src/brooch.rs, new app/src/animation.rs`
+
+- [ ] **GS-0751** — Replace alpha += 50 with a time-based animation curve so frame timing does not determine total duration.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0752** — Use monotonic elapsed time for animation progress rather than assuming every WM_TIMER arrives exactly on schedule.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0753** — Implement a Hidden → Appearing transition with a measured duration target.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0754** — Implement an Appearing → Listening transition only after microphone capture has actually started.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0755** — Implement a Listening state whose visual level derives from live capture measurements.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0756** — Implement a Listening → Processing transition when recording stops.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0757** — Implement a Processing state that continues to show actual inference activity without inventing progress.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0758** — Implement a Processing → Success transition only after transcript delivery or explicit retention is complete.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0759** — Implement a Listening → Cancelled transition that never visually resembles successful delivery.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0760** — Implement an any-state → Error transition with a clear failure visual.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0761** — Implement a Disappearing → Hidden transition instead of immediately hiding the popup when STATE becomes IDLE.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0762** — Ensure every animation transition has a defined completion event.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0763** — Ensure a stale animation timer cannot resurrect a popup after cancellation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0764** — Ensure a new session can start while a prior hide animation is finishing without mixing session state.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0765** — Give every animation sequence the active dictation session ID.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0766** — Ensure animation state is not stored in unrelated global mutable variables without ownership.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0767** — Use bounded frame scheduling and pause rendering when no visual change is needed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0768** — Keep painting out of the audio callback and inference worker.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0769** — Avoid a continuously active WM_TIMER when the brooch is hidden.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0770** — Use the actual microphone RMS value for amplitude response and document smoothing constants.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0771** — Add peak hold or decay only if it reflects measured audio samples.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0772** — Ensure silence produces a calm idle listening visual rather than fake movement.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0773** — Ensure noisy microphone input is visually bounded and cannot overflow drawing coordinates.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0774** — Ensure level smoothing remains stable at different callback and timer rates.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0775** — Separate the animation phase clock from the input-level measurement clock.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0776** — Add a reduced-motion path that removes scale, sway, and fade transitions while preserving state feedback.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0777** — Honor Windows accessibility settings that request reduced or disabled animations.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0778** — Persist the user reduced-motion preference.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0779** — Add tests for animation progress at zero elapsed time.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0780** — Add tests for animation completion after the target duration.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0781** — Add tests for a delayed timer tick and verify animation catches up without restarting.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0782** — Add tests for repeated state changes during Appearing.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0783** — Add tests for Cancel arriving during Listening.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0784** — Add tests for Error arriving during Processing.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0785** — Add tests for Success arriving after the popup was hidden by a user preference.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0786** — Add tests for application exit during every animation phase.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0787** — Ensure the fade-out final frame is fully transparent before the HWND is hidden.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0788** — Ensure a hidden popup has no active animation timer or retained rendering DC.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0789** — Cache static artwork and reusable bitmap resources rather than creating expensive objects unnecessarily every frame.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0790** — If using a cached DIB, update only the pixels that change and maintain correct alpha.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0791** — Measure GDI allocation and destruction counts across a 10-minute animation stress test.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0792** — Measure idle CPU usage with the popup hidden.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0793** — Measure CPU usage during listening with microphone silence.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0794** — Measure CPU usage during animated speech response.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0795** — Prevent phase and timer counters from accumulating unbounded floating-point error over long app uptime.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0796** — Add screenshot evidence for every visual state at 100% and 200% DPI.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0797** — Add a visual regression procedure that compares popup state screenshots against reviewed references.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0798** — Ensure no animation call invokes SetForegroundWindow, SetFocus, or SetActiveWindow.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0799** — Add an automated source check that flags focus-activating APIs in brooch.rs.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0800** — Update design documentation with exact animation timings, easing, and reduced-motion behavior.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+
+### 17 — Tray menu, app lifecycle, suspend/resume, and multi-session behavior
+**Source anchors:** `app/src/window.rs, app/src/main.rs, app/src/engine.rs`
+
+- [ ] **GS-0801** — Add Open The Garden Scribe to the tray context menu.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0802** — Add Start Dictation to the tray context menu and route it through the same safe target-capture policy.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0803** — Add Stop Dictation to the tray context menu when a session is active.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0804** — Add Cancel Dictation to the tray context menu when a session is active.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0805** — Add Show/Hide Brooch to the tray context menu.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0806** — Add Settings to the tray context menu when settings are implemented.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0807** — Add a separator and Exit item with consistent menu wording.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0808** — Use a product-specific tray icon rather than IDI_APPLICATION.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0809** — Create and package the tray icon resource at all required Windows icon sizes.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0810** — Check Shell_NotifyIconW NIM_ADD and show a diagnostic if tray registration fails.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0811** — Handle TaskbarCreated so the tray icon is restored after Explorer restarts.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0812** — Use the correct Shell_NotifyIconW callback version and supported notification events.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0813** — Implement keyboard-accessible tray menu behavior.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0814** — Ensure a tray Start command does not target the Garden Scribe main window accidentally.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0815** — Ensure tray Start requires a valid previously captured external target or displays an instruction to focus a text field first.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0816** — Ensure tray Stop preserves the original target snapshot.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0817** — Ensure tray Cancel does not deliver any uncommitted transcript.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0818** — Ensure tray Exit triggers orderly worker and stream shutdown.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0819** — Replace forceful taskkill behavior in the installer with a graceful app shutdown request where possible.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0820** — Handle a second launch by forwarding an OpenWindow command to the existing instance.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0821** — Handle a second launch with a command-line self-test argument without activating or altering the running UI.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0822** — Ensure a second-instance launch does not create a second microphone stream.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0823** — Ensure only one process can own the global hotkey at a time.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0824** — Ensure only one process can own the brooch popup class/window at a time.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0825** — Handle WM_POWERBROADCAST suspend by stopping capture and finalizing or cancelling according to explicit policy.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0826** — Handle resume by re-enumerating audio devices and validating both loaded model workers.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0827** — Handle workstation lock by stopping or pausing microphone capture according to an explicit privacy policy.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0828** — Handle user logoff by stopping active sessions and flushing local configuration.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0829** — Handle system shutdown without blocking Windows shutdown indefinitely.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0830** — Ensure tray icon removal happens even if main window creation partially failed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0831** — Ensure tray icon removal happens if initialization fails after NIM_ADD.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: WEAKNESS OPEN`
+- [ ] **GS-0832** — Ensure WM_CLOSE does not hide the only visible UI when tray registration failed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0833** — Expose a clear menu action to fully exit rather than only hide the main window.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0834** — Add an exit confirmation only when unsaved transcript text would otherwise be lost.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0835** — Ensure the application does not keep a microphone stream open while idle.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0836** — Ensure background model residency does not create unnecessary active CPU work.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0837** — Ensure worker channels close after Exit and all threads terminate within a bounded timeout.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0838** — Ensure a worker that fails to terminate is reported rather than silently detached.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0839** — Add tests for closing the main window while idle.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0840** — Add tests for closing the main window while listening.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0841** — Add tests for quitting from the tray while finalizing.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0842** — Add tests for Explorer restart and tray icon recreation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0843** — Add tests for suspend and resume during idle.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0844** — Add tests for suspend during listening.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0845** — Add tests for a second application launch during active dictation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0846** — Add tests for a hotkey registration conflict followed by tray access.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0847** — Add tests proving no orphaned garden-scribe.exe process remains after clean Exit.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0848** — Add tests proving the microphone device can be opened by another app after Garden Scribe exits.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0849** — Document tray semantics, close behavior, suspend behavior, and single-instance behavior in README.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0850** — Add a repeated suspend/resume test that sends multiple power notifications during stream teardown and proves cleanup remains idempotent.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+
+### 18 — Installer, packaging, code signing, licensing, and release safety
+**Source anchors:** `installer.nsi, .github/workflows/app.yml, build.ps1, THIRD_PARTY_NOTICES.md`
+
+- [ ] **GS-0851** — Confirm the installer output path matches the path uploaded by the GitHub Actions workflow.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0852** — Confirm NSIS is invoked from the repository root where all relative File paths resolve correctly.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0853** — Ensure the NSIS script checks all required input files before beginning installation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0854** — Ensure installer packaging fails if any required model asset is absent.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0855** — Ensure installer packaging fails if the license notice file is absent.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0856** — Ensure installer packaging fails if the application executable is absent or zero bytes.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0857** — Add a branded application icon to the installer and installed executable resources.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0858** — Add a Start Menu shortcut with the correct executable path and working directory.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0859** — Add an optional desktop shortcut with a user-choice page or documented default.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0860** — Ensure the shortcut launches the GUI subsystem executable and no console wrapper.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0861** — Ensure the installer writes an uninstall registry entry with correct publisher, version, and architecture metadata.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0862** — Ensure the uninstaller removes every installed application file it created.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0863** — Ensure the uninstaller removes shortcuts and registry values without deleting unrelated user data.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0864** — Offer a clear choice to preserve or remove user settings during uninstall.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0865** — Ensure the installer does not silently kill an active session without warning.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0866** — Replace taskkill /F with an orderly shutdown request followed by bounded process wait.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: FIXED`
+- [ ] **GS-0867** — Add per-user install repair behavior for an existing installation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0868** — Add upgrade behavior that preserves settings and does not leave stale model files.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0869** — Ensure upgrade replaces old executables only after the running app has shut down.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0870** — Ensure installer failure rolls back partially copied files or provides a repair path.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0871** — Add an install log with errors and final installed paths.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0872** — Add an uninstall test on a clean Windows runner or controlled VM.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0873** — Add an upgrade test from the previous 0.4.1 package to the new build.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0874** — Add a test for installation paths containing spaces.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0875** — Add a test for Windows usernames and profile paths containing non-ASCII characters.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0876** — Ensure the application can locate models after installation independent of current directory.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0877** — Ensure all packaged model hashes are rechecked on the installed machine at first load.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0878** — Generate licenses.html from the locked release dependency graph and package that exact report.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0879** — Ensure cargo-about output is retained as an artifact even when the later installer stage fails.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0880** — Keep model-weight license audit separate from dependency-license report generation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0881** — Keep the release gate closed while bundled model provenance or redistribution rights remain unresolved.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0882** — Ensure MODEL_LICENSE_AUDIT_CONFIRMED is not set or inferred by automation without a human-reviewed audit.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0883** — Ensure signing secrets are only exposed to the signing step and never printed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0884** — Ensure the temporary PFX is deleted even when signing fails.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0885** — Ensure signtool exit codes are checked for every executable and installer.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0886** — Verify Authenticode signatures after signing and archive the verification report.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0887** — Never publish a release when signing is configured but signing verification fails.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0888** — Never publish a release when model license audit confirmation is absent.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0889** — Upload unsigned CI artifacts with an explicit unsigned status instead of implying trusted publisher identity.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NEEDS WINDOWS OR OUTSIDE EVIDENCE`
+- [ ] **GS-0890** — Add SHA-256 checksums for the installer, executable, and packaged model assets.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0891** — Add an artifact manifest containing filenames, sizes, hashes, version, commit, and build runner.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0892** — Ensure CI release tags match the Cargo package version and installer version.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0893** — Ensure the version displayed in About matches the artifact filename and release tag.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0894** — Add a release-notes checklist for known limitations and unverified hardware behavior.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0895** — Add a clean install smoke test that launches the installed app and checks its process/window state.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0896** — Add an uninstall smoke test that verifies executable, shortcuts, registry entry, and optional settings behavior.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0897** — Ensure the installer artifact includes the exact runtime assets required by the installed executable.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0898** — Ensure README installation steps never tell users to launch a development-only console command.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0899** — Update THIRD_PARTY_NOTICES.md only from verified license and provenance evidence.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0900** — Prevent a public release if any critical license, model, signing, or installer validation task remains open.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+
+### 19 — Unit tests, integration tests, test fixtures, self-test mode, and deterministic evidence
+**Source anchors:** `app/src/**, app/tests/, new tools/, .github/workflows/app.yml`
+
+- [ ] **GS-0901** — Create a documented test architecture separating pure unit tests, Windows API tests, audio fixture tests, and manual hardware tests.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0902** — Add an application `--self-test` command that runs without displaying the normal main window.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0903** — Add a machine-readable JSON result format for `--self-test` with named checks, status, duration, and diagnostics.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0904** — Ensure self-test exits nonzero if either English or Hindi model fails to load.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0905** — Ensure self-test exits nonzero if model hashes do not match the model manifest.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0906** — Ensure self-test verifies both model language inventories before reporting model readiness.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0907** — Ensure self-test does not claim speech recognition works unless it runs actual audio inference.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0908** — Add a self-test option that accepts an external WAV fixture path without modifying production user settings.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0909** — Validate WAV fixture sample rate, channel count, bit depth, and duration before using it.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0910** — Convert supported WAV fixture formats through the same production resampling path.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0911** — Add an explicit test fixture manifest with expected language, reference transcript, license, and checksum.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0912** — Add English speech fixtures only when their redistribution license is verified.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0913** — Add Hindi speech fixtures only when their redistribution license is verified.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0914** — Add mixed Hindi-English speech fixtures only when their redistribution license is verified.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0915** — When no legally redistributable speech fixture exists, provide a documented external-fixture test path and report the test as not run rather than passed.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0916** — Add a test that loads the English model and performs inference on one real English speech fixture.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0917** — Add a test that loads the Hindi model and performs inference on one real Hindi speech fixture.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0918** — Add a test that feeds one mixed-language speech fixture to both model workers.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0919** — Add a test that asserts English and Hindi workers consume identical audio segment hashes.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0920** — Add a test that verifies both workers return results for the same session ID.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0921** — Add unit tests for fusion with no timestamps overlap.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0922** — Add unit tests for fusion with exact timestamp overlap.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0923** — Add unit tests for fusion with one missing language hypothesis.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0924** — Add unit tests for fusion with a repeated word spoken twice.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: IMPLEMENTED IN 0.4.5, NOT RUN`
+- [ ] **GS-0925** — Add unit tests for fusion with English technical words inside Hindi sentences.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0926** — Add unit tests for fusion with Hindi words inside English sentences.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0927** — Add unit tests for mixed-script punctuation and number formatting.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0928** — Add property-based tests for transcript spacing and join flags.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0929** — Add property-based tests for UTF-16 partial-delivery remainder calculations.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0930** — Add property-based tests for timestamp ordering and malformed input rejection.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0931** — Add property-based tests for audio buffer chunking across varying callback sizes.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0932** — Add property-based tests for resampler duration and chunk-boundary continuity.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0933** — Add tests for a missing model file.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0934** — Add tests for a corrupted model hash.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0935** — Add tests for invalid gzip data.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0936** — Add tests for a decompression size limit breach.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0937** — Add tests for a model missing its expected language code.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0938** — Add tests for one model worker panicking during initialization.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0939** — Add tests for one model worker panicking during streaming inference.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0940** — Add tests for both workers being unavailable.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0941** — Add tests for queue overflow on only the English worker.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0942** — Add tests for queue overflow on only the Hindi worker.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0943** — Add tests for cancellation while one worker is finishing.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0944** — Add tests for shutdown while both workers are blocked on receive.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0945** — Add tests for settings corruption and migration.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0946** — Add tests for installer manifest path correctness.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0947** — Add tests for diagnostic log redaction.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0948** — Ensure test names clearly indicate what behavior is being proven.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0949** — Ensure no test uses a fake transcript as proof of live microphone recognition.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0950** — Ensure test output records actual environment and does not convert skipped tests into passed tests.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+
+### 20 — Windows CI execution, native smoke tests, performance, documentation, and final acceptance
+**Source anchors:** ` .github/workflows/app.yml, build.ps1, docs/, README.md`
+
+- [ ] **GS-0951** — Keep the Windows x64 MSVC CI job as the authoritative build path when Claude cannot compile Windows locally.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0952** — Add a GitHub Actions job that runs cargo fmt --check on the committed source.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0953** — Add a GitHub Actions job that runs cargo test --locked --release on windows-latest.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0954** — Add a GitHub Actions step that runs cargo clippy for x86_64-pc-windows-msvc.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0955** — Add a GitHub Actions step that compiles the GUI executable with the exact release profile used by the installer.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0956** — Add a GitHub Actions step that records the executable PE subsystem and verifies it is Windows GUI, not console.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0957** — Add a GitHub Actions step that verifies the expected executable exists and is nonzero size.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0958** — Add a GitHub Actions step that verifies the installed model directory contains the expected assets.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0959** — Add a GitHub Actions step that runs the dual-model `--self-test` against packaged model assets.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0960** — Add a GitHub Actions step that uploads JSON self-test results even when a later test fails.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0961** — Add a GitHub Actions step that runs the NSIS installer build and fails on missing packaged files.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0962** — Add a GitHub Actions step that launches the packaged executable in a controlled Windows test session where interactive desktop access is available.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0963** — Add a native smoke test that waits for the main window title and confirms a visible nonzero client rectangle.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0964** — Add a native smoke test that confirms no console window is attached to the release GUI process.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0965** — Add a native smoke test that confirms a second launch activates the existing instance only.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0966** — Add a native smoke test that sends an Open command to the existing single instance.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0967** — Add a Win32 test helper that creates a known top-level target window with a focused EDIT child.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0968** — Add a Win32 test helper that records text delivered to its EDIT child for focus regression testing.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0969** — Add a native focus test that displays the brooch while the helper EDIT child remains foreground.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0970** — Add a native focus test that clicks the brooch while the helper EDIT child remains focused.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0971** — Add a native focus test that sends test Unicode text through the production delivery function.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0972** — Add a native focus test that verifies the popup never receives keyboard focus during show and animation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0973** — Add a native focus test that verifies a foreground switch prevents delivery to the old or new unintended target.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0974** — Add a native focus test that verifies target closure retains the transcript and sends no text elsewhere.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0975** — If GitHub-hosted runners cannot provide an interactive desktop, add a clearly labelled self-hosted Windows interactive runner job and its setup documentation.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0976** — Do not mark interactive focus tests passed when the runner skipped them due to session-0 or desktop restrictions.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0977** — Add a manual Windows validation script that outputs explicit PASS, FAIL, or BLOCKED for each hardware-dependent check.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0978** — Add an audio loopback or WAV-injection integration test so the recognizer pipeline can be exercised without a physical microphone.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0979** — Keep physical microphone permission and device hot-plug tests as separate hardware-dependent checks.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0980** — Add a Windows test report artifact containing build output, test output, executable metadata, installer metadata, and self-test JSON.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0981** — Upload logs and test reports with `if: always()` so failed jobs still provide evidence.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0982** — Add a workflow summary that counts passed, failed, skipped, and blocked checks separately.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0983** — Fail the workflow if any required deterministic test fails.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0984** — Fail the release workflow if any required task is skipped without an approved external blocker.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0985** — Add a smoke test that runs the installed executable from a working directory other than its install directory.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0986** — Add a smoke test with a user profile path containing spaces.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0987** — Add a smoke test with a non-ASCII user profile path when the runner supports it.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0988** — Add a stress test that repeats dictation state transitions without launching concurrent sessions.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0989** — Add a stress test that shows and hides the popup 1,000 times and checks for GDI handle leaks.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0990** — Add a stress test that repeatedly loads, uses, and releases both model sessions.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0991** — Add a memory test that records peak resident memory with both models loaded.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0992** — Add a CPU test that measures idle usage after model loading and while no audio is active.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0993** — Add a CPU test that measures simultaneous bilingual inference on the same audio fixture.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0994** — Add a startup test that records time to visible main window separately from time to Bilingual Ready.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0995** — Add a latency test that records stop-to-final-transcript time for each model and fusion.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0996** — Add a latency test that records final transcript-to-input-complete time.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0997** — Add a reliability test that runs repeated sessions and checks for monotonic memory growth.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: NOT IMPLEMENTED`
+- [ ] **GS-0998** — Update docs/ENGINEERING_AUDIT.md with each resolved defect and exact source references.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-0999** — Update docs/CODE_REVIEW.md so every finding has a current status and evidence path.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+- [ ] **GS-1000** — Update docs/TEST_RESULTS.md with actual command lines, operating system, toolchain, and raw results.  **Evidence:** `[source + test + raw output path]`  **Status:** `NOT VERIFIED: READ, NO BUG SEEN`
+
+---
+
