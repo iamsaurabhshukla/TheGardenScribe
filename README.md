@@ -1,53 +1,112 @@
 # The Garden Scribe
 
-Offline Windows dictation in Hindi or English. The app recognizes speech on the PC and types committed words into the window that had focus when dictation started.
+Offline Windows dictation in Hindi and English. Speech is recognized locally on your PC, and committed words are typed into the application that had focus when dictation started.
 
-![The Garden Scribe brooch artwork at five DPI sizes](docs/images/brooch-300.png)
+![The Garden Scribe brooch](docs/images/brooch-300.png)
 
-The previews below are the actual transparent brooch assets bundled with the app, converted from its BGRA files. They are product artwork, not screenshots of a running app.
+The following are the actual transparent brooch assets bundled with the application, converted from their original BGRA files. They are artwork previews, not application screenshots.
 
-| 150 × 117 px | 188 × 147 px | 225 × 176 px | 263 × 205 px | 300 × 234 px |
-|---:|---:|---:|---:|---:|
-| <img src="docs/images/brooch-150.png" width="75" alt="Brooch asset, 150 pixels wide"> | <img src="docs/images/brooch-188.png" width="75" alt="Brooch asset, 188 pixels wide"> | <img src="docs/images/brooch-225.png" width="75" alt="Brooch asset, 225 pixels wide"> | <img src="docs/images/brooch-263.png" width="75" alt="Brooch asset, 263 pixels wide"> | <img src="docs/images/brooch-300.png" width="75" alt="Brooch asset, 300 pixels wide"> |
+<table>
+<tr>
+<th>150 × 117</th>
+<th>188 × 147</th>
+<th>225 × 176</th>
+<th>263 × 205</th>
+<th>300 × 234</th>
+</tr>
+<tr>
+<td><img src="docs/images/brooch-150.png" width="75" alt="150 pixel brooch"></td>
+<td><img src="docs/images/brooch-188.png" width="75" alt="188 pixel brooch"></td>
+<td><img src="docs/images/brooch-225.png" width="75" alt="225 pixel brooch"></td>
+<td><img src="docs/images/brooch-263.png" width="75" alt="263 pixel brooch"></td>
+<td><img src="docs/images/brooch-300.png" width="75" alt="300 pixel brooch"></td>
+</tr>
+</table>
 
-## Use
+## Usage
 
-- Press **Alt + Space** to start or stop dictation. If another app has claimed it, the app falls back to **Ctrl + Alt + Space**.
-- Choose Hindi or English on first launch. Run `garden-scribe.exe --choose` to change the language.
-- The brooch appears while listening and shows microphone level. Right-click it to cancel the current take.
-- Recognition runs locally. Speech audio and recognized text are not sent to a server.
+- **Start / stop:** Press `Alt + Space`. If unavailable, the application falls back to `Ctrl + Alt + Space`.
+- **Language:** Choose Hindi or English on first launch. Run `garden-scribe.exe --choose` to change it.
+- **Recording:** The floating brooch appears while listening and displays microphone level.
+- **Cancel:** Right-click the brooch to cancel the current take.
+- **Privacy:** Audio processing and recognition run locally. Audio and recognized text are not sent to a server.
 
-The current build has a console status window. A painted main window, settings screen, tray controls, microphone picker, and shortcut picker are not implemented yet.
+The current build includes a console status window and the floating brooch. A graphical main window, settings screen, system tray controls, microphone picker, and shortcut picker are not implemented.
 
-## Download a Windows build
+## Windows builds
 
-Open **Actions → windows-app** and download the `TheGardenScribe-Windows-x64` artifact from a successful run. The workflow creates a GitHub Release for version tags such as `v0.1.0` only after signing succeeds and the `MODEL_LICENSE_AUDIT_CONFIRMED` repository variable is set to `true`. Otherwise the build artifact remains available from Actions without publishing a release.
+Prebuilt Windows x64 binaries are available through [GitHub Actions](https://github.com/iamsaurabhshukla/TheGardenScribe/actions).
 
-To have GitHub sign both files, obtain a Windows code-signing certificate from a certificate authority and add these repository Actions secrets:
+1. Open **Actions → windows-app**.
+2. Select a successful workflow run.
+3. Download `TheGardenScribe-Windows-x64` under Artifacts.
+4. Extract the ZIP and run `TheGardenScribe-Windows-x64-Setup.exe`.
 
-- `WINDOWS_SIGNING_PFX_BASE64`: the code-signing PFX encoded as Base64.
-- `WINDOWS_SIGNING_PFX_PASSWORD`: the PFX password.
+### Automated releases
 
-Convert the PFX to Base64 in PowerShell with `[Convert]::ToBase64String([IO.File]::ReadAllBytes('.\publisher.pfx')) | Set-Clipboard`, then paste that value into the first secret. Keep the PFX and password out of the repository. The workflow signs the executable and installer with SHA-256, timestamps them, and verifies both signatures. Without a certificate, the workflow still builds unsigned files and Windows may show an unknown publisher warning. This project cannot create a trusted publisher certificate.
+Version tags such as `v0.1.0` trigger the release workflow. A public GitHub Release is created only when:
 
-Set `MODEL_LICENSE_AUDIT_CONFIRMED=true` under **Settings → Secrets and variables → Actions → Variables** only after confirming the bundled model terms and recording the source revision in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- Windows code signing succeeds.
+- The repository variable `MODEL_LICENSE_AUDIT_CONFIRMED` is set to `true`.
 
-## Build on Windows
+Otherwise, the unsigned build remains available as a GitHub Actions artifact.
 
-Install Rust using [rustup](https://rust-lang.org/tools/install/) and install the Visual Studio C++ Build Tools workload. Install NSIS with:
+### Code signing
+
+To enable signing, obtain a Windows code-signing certificate and add these repository Actions secrets:
+
+| Secret | Value |
+|---|---|
+| `WINDOWS_SIGNING_PFX_BASE64` | Base64-encoded PFX certificate |
+| `WINDOWS_SIGNING_PFX_PASSWORD` | PFX password |
+
+Convert the certificate to Base64 in PowerShell:
+
+```powershell
+[Convert]::ToBase64String(
+    [IO.File]::ReadAllBytes('.\publisher.pfx')
+) | Set-Clipboard
+```
+
+Paste the copied value into `WINDOWS_SIGNING_PFX_BASE64`.
+
+Keep the certificate and password out of the repository. The workflow signs the executable and installer using SHA-256, timestamps them, and verifies both signatures.
+
+Without a certificate, the workflow still produces unsigned binaries. Windows may display an unknown publisher warning. The project does not generate trusted publisher certificates.
+
+### Model licensing gate
+
+Set:
+
+`MODEL_LICENSE_AUDIT_CONFIRMED=true`
+
+under **Settings → Secrets and variables → Actions → Variables** only after verifying the bundled model's licensing terms and recording the exact source revision in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Build from source
+
+### Requirements
+
+- Windows x64
+- [Rust](https://rust-lang.org/tools/install/) via rustup
+- Visual Studio C++ Build Tools
+- [NSIS](https://nsis.sourceforge.io/)
+
+Install NSIS:
 
 ```powershell
 winget install --exact --id NSIS.NSIS
 ```
 
-Then open PowerShell in this folder and run:
+Open PowerShell in the repository directory:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\build.ps1
 ```
 
-The script checks formatting, runs unit tests, compiles the release executable, generates a dependency license report, and creates the installer. The resulting files are:
+The build script checks formatting, runs unit tests, compiles the release executable, generates dependency license notices, and creates the Windows installer.
+
+### Build outputs
 
 ```text
 app\target\release\garden-scribe.exe
@@ -58,8 +117,26 @@ The first build downloads Rust dependencies from crates.io.
 
 ## License and model provenance
 
-The application source declares GPL-3.0-or-later. CI generates full license notices for the locked Rust dependency graph and includes them in the installer. Public upstream sources currently show conflicting license labels for TinyASR model files. Verify their exact revision and license before publishing or redistributing a built installer. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The application source declares **GPL-3.0-or-later**.
+
+Third-party Rust dependencies and speech-recognition models have separate licensing terms. CI generates license notices for the locked dependency graph and includes them in the installer.
+
+Public upstream sources currently show conflicting license labels for TinyASR model files. Their exact revision and redistribution terms must be verified before distributing the bundled models.
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Project status
 
-The dictation engine and non-activating brooch are implemented in source. This workspace has not built or run the Windows executable. The Windows workflow is the build path and should be treated as the first end-to-end verification.
+- Speech recognition engine: implemented.
+- Hindi and English selection: implemented.
+- Microphone capture and audio processing: implemented.
+- Floating, non-activating brooch: implemented.
+- Global keyboard shortcuts: implemented.
+- Text insertion into the previously focused application: implemented.
+- Windows x64 CI build and installer: successfully built.
+- Complete Windows runtime verification: pending.
+- Full graphical interface and settings: pending.
+
+---
+
+**Repository:** [iamsaurabhshukla/TheGardenScribe](https://github.com/iamsaurabhshukla/TheGardenScribe)
