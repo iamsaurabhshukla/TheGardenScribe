@@ -7,3 +7,5 @@
 - flate2: model decompression
 - sha2: model integrity
 - windows-sys: windows, tray, hotkey, typing
+- wry: WebView2 window for the HTML design
+- raw-window-handle: connects wry to the window
