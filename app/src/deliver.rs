@@ -87,7 +87,7 @@ impl Delivery {
             }
             sleep(Duration::from_millis(10));
         }
-        if !released || self.target == 0 || !self.held.is_empty() || unsafe { GetForegroundWindow() } != self.target || focused(self.target) != self.focus {
+        if !released || self.target == 0 || !self.held.is_empty() || unsafe { GetForegroundWindow() } != self.target {
             self.held.push_str(&text);
             return;
         }
@@ -97,7 +97,15 @@ impl Delivery {
         }
         let inputs: Vec<INPUT> = units.iter().flat_map(|&u| [key(u, 0), key(u, KEYEVENTF_KEYUP)]).collect();
         let size = std::mem::size_of::<INPUT>() as i32;
-        let accepted = unsafe { SendInput(inputs.len() as u32, inputs.as_ptr(), size) } as usize;
+        let mut accepted = 0;
+        for part in inputs.chunks(32) {
+            let sent = unsafe { SendInput(part.len() as u32, part.as_ptr(), size) } as usize;
+            accepted += sent;
+            if sent < part.len() {
+                break;
+            }
+            sleep(Duration::from_millis(5));
+        }
         self.sent += accepted / 2;
         if accepted < inputs.len() {
             if accepted % 2 == 1 {
@@ -109,6 +117,9 @@ impl Delivery {
 
     pub fn report(&self) {
         crate::window::keep(&self.held);
+        if self.target == 0 {
+            return; // our own window already shows the words
+        }
         if self.sent == 0 && self.held.is_empty() {
             say!("No words were recognized. Check the microphone choice.");
         } else {
