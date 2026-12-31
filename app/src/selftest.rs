@@ -60,7 +60,7 @@ unsafe fn focus_and_typing() -> Check {
     }
     let target = Target::capture(edit);
     let popup = brooch::create();
-    brooch::paint(popup, MonitorFromWindow(edit, MONITOR_DEFAULTTONEAREST), 0.5, 0.0, 255);
+    brooch::paint(popup, MonitorFromWindow(edit, MONITOR_DEFAULTTONEAREST), 0.5, 0.0, 255, (0, 0.0));
     pump();
     let kept = GetForegroundWindow() == edit && GetFocus() == edit;
     let word = |text: &str| tinyasr::Word { text: text.into(), start: 0.0, end: 0.0, join: false };
