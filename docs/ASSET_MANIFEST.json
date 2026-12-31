@@ -31,8 +31,36 @@
   "bytes": 280800,
   "sha256": "bf641eeee6bad14804d5afb34798b70eb93553e4b288d0d40215f268fa12717b"
  },
- "app/art/garden.bgra": {
-  "bytes": 2304000,
-  "sha256": "9d9ebf9728be9b0380f566e33d1186939ed82306d23d5e4d52980d30752e8755"
+ "app/art/app.ico": {
+  "bytes": 102804,
+  "sha256": "6228ef5209aa0fedc9f597735209f241ca92f8a2382d56c25ea9f8903d2af159"
+ },
+ "app/art/bridge.js": {
+  "bytes": 3392,
+  "sha256": "34591f8543abdcb9f9b1ff4fc53b5432d357292130f0bb1ee9c46227b89900a6"
+ },
+ "app/art/cancel.wav": {
+  "bytes": 158804,
+  "sha256": "f3de2f3660dc185a23563fcbe7d1e791fadf3a4c50b115b49dd77d4bd7c340c5"
+ },
+ "app/art/error.wav": {
+  "bytes": 176444,
+  "sha256": "da2ef181e6499f4028a8394eb284dee85f5bdf08b87963afe4129b22a0e326bd"
+ },
+ "app/art/processing.wav": {
+  "bytes": 158804,
+  "sha256": "397f26012477649238141f3c106f5a3d168bfa2bfc1abdfbea57b49d72a60bdf"
+ },
+ "app/art/scribe.html": {
+  "bytes": 28945,
+  "sha256": "ae07b41e8dd6e6fbbebc70679d5254c489a5f0c82cdd241c1c20d1b3b102196e"
+ },
+ "app/art/start.wav": {
+  "bytes": 229364,
+  "sha256": "8acb38c982c793cc9f124bb1e15245fd8efb5d2c7d6a6ce63a01f01aa8e5a954"
+ },
+ "app/art/success.wav": {
+  "bytes": 211724,
+  "sha256": "24c72f5d55e3cf479de53674012e00f930ba3f0a2757438df6a206be4ad84800"
  }
 }
