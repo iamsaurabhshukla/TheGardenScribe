@@ -17,6 +17,7 @@ enum Feed {
     Begin,
     Audio(Arc<Vec<f32>>),
     End(mpsc::Sender<Vec<Word>>),
+    Drain(mpsc::Sender<Vec<Word>>),
     Abort,
 }
 type Worker = (&'static str, mpsc::SyncSender<Feed>);
@@ -77,6 +78,9 @@ fn worker(lang: &'static str, rx: mpsc::Receiver<Feed>, ready: mpsc::Sender<(&'s
         for feed in rx.iter() {
             match feed {
                 Feed::Audio(audio) => collect(&mut words, session.push(&audio)),
+                Feed::Drain(reply) => {
+                    let _ = reply.send(std::mem::take(&mut words));
+                }
                 Feed::End(reply) => {
                     collect(&mut words, session.finish());
                     let _ = reply.send(words);
@@ -121,6 +125,33 @@ fn finish(workers: &[Worker]) -> Res<(Vec<Word>, Vec<Word>)> {
         *(if *lang == "en" { &mut english } else { &mut hindi }) = words;
     }
     Ok((english, hindi))
+}
+
+/// Moves newly committed words into the buffers; true if there were any.
+fn drain(workers: &[Worker], english: &mut Vec<Word>, hindi: &mut Vec<Word>) -> Res<bool> {
+    let mut any = false;
+    for (lang, tx) in workers {
+        let (reply, result) = mpsc::channel();
+        tx.send(Feed::Drain(reply))?;
+        let words = result.recv_timeout(Duration::from_secs(120))?;
+        any |= !words.is_empty();
+        if *lang == "en" { english.extend(words) } else { hindi.extend(words) }
+    }
+    Ok(any)
+}
+
+fn merge(english: Vec<Word>, hindi: Vec<Word>) -> Vec<Word> {
+    let listed = std::env::var("APPDATA").map(|d| format!("{d}\\TheGardenScribe\\vocabulary.txt")).unwrap_or_default();
+    let vocabulary: Vec<String> =
+        std::fs::read_to_string(listed).unwrap_or_default().split_whitespace().map(str::to_lowercase).collect();
+    fuse(english, hindi, &vocabulary)
+}
+
+fn show(words: &[Word]) {
+    let text = compose(words, &mut false);
+    if !text.is_empty() {
+        crate::window::script(format!("gs.final({})", crate::web::quote(&text)));
+    }
 }
 
 fn make_resampler(rate: usize) -> Res<Option<FftFixedIn<f32>>> {
@@ -191,6 +222,7 @@ pub fn run(rx: mpsc::Receiver<Cmd>) -> Res<()> {
                 for w in &workers {
                     let _ = w.1.send(Feed::Abort);
                 }
+                crate::OUTCOME.store(3, SeqCst);
                 say!("Dictation failed: {e}");
             }
             STATE.store(IDLE, SeqCst);
@@ -255,6 +287,8 @@ fn dictate(workers: &[Worker], rx: &mpsc::Receiver<Cmd>, target: Target, mic: &s
     let mut pending: Vec<f32> = Vec::with_capacity(rate);
     stream.play()?;
     let mut stream = Some(stream);
+    let (mut english, mut hindi) = (Vec::new(), Vec::new());
+    let (mut polled, mut heard) = (std::time::Instant::now(), std::time::Instant::now());
     loop {
         let stopping = match rx.try_recv() {
             Ok(Cmd::Cancel) => {
@@ -294,18 +328,30 @@ fn dictate(workers: &[Worker], rx: &mpsc::Receiver<Cmd>, target: Target, mic: &s
                 }
             }
         }
+        // Type each phrase once the recognizers have been quiet for a moment.
+        if !stopping && polled.elapsed() > Duration::from_millis(300) {
+            polled = std::time::Instant::now();
+            if drain(workers, &mut english, &mut hindi)? {
+                heard = polled;
+            }
+            let waiting = !english.is_empty() || !hindi.is_empty();
+            if waiting && heard.elapsed() > Duration::from_millis(1100) && !LOST.load(SeqCst) {
+                let words = merge(std::mem::take(&mut english), std::mem::take(&mut hindi));
+                show(&words);
+                delivery.commit(&words);
+            }
+        }
         if stopping {
             break;
         }
         std::thread::sleep(Duration::from_millis(10));
     }
-    let (english, hindi) = finish(workers)?;
-    // Both raw hypotheses stay visible so a wrong merge can be diagnosed and recovered.
+    let (english_rest, hindi_rest) = finish(workers)?;
+    english.extend(english_rest);
+    hindi.extend(hindi_rest);
     say!("EN heard: {}", compose(&english, &mut false));
     say!("HI heard: {}", compose(&hindi, &mut false));
-    let listed = std::env::var("APPDATA").map(|d| format!("{d}\\TheGardenScribe\\vocabulary.txt")).unwrap_or_default();
-    let vocabulary: Vec<String> =
-        std::fs::read_to_string(listed).unwrap_or_default().split_whitespace().map(str::to_lowercase).collect();
+    let merged = merge(english, hindi);
     if matches!(rx.try_recv(), Ok(Cmd::Cancel)) {
         return Ok(()); // cancelled while processing
     }
@@ -315,6 +361,7 @@ fn dictate(workers: &[Worker], rx: &mpsc::Receiver<Cmd>, target: Target, mic: &s
         crate::window::keep(&compose(&merged, &mut false));
         return Ok(());
     }
+    show(&merged);
     delivery.commit(&merged);
     delivery.report();
     let audio = samples_seen as f64 / rate as f64;
