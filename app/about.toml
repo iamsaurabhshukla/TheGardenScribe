@@ -14,3 +14,5 @@ accepted = [
 
 [private]
 ignore = true
+[target-lexicon]
+accepted = ["Apache-2.0 WITH LLVM-exception"]
