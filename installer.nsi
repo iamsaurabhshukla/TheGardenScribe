@@ -1,4 +1,6 @@
 Unicode true
+Icon "app\art\app.ico"
+UninstallIcon "app\art\app.ico"
 Name "The Garden Scribe"
 OutFile "TheGardenScribe-Windows-x64-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\TheGardenScribe"
@@ -21,6 +23,7 @@ Section
   CreateShortcut "$SMPROGRAMS\The Garden Scribe.lnk" "$INSTDIR\garden-scribe.exe"
 SectionEnd
 Section "Uninstall"
+  RMDir /r "$INSTDIR\garden-scribe.exe.WebView2"
   FindWindow $0 "GardenScribeMain"
   IntCmp $0 0 +2
   MessageBox MB_OK "Quit The Garden Scribe from its tray icon (right-click), then press OK."
