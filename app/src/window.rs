@@ -62,10 +62,47 @@ pub fn record(line: &str) {
 }
 
 static MAIN: AtomicIsize = AtomicIsize::new(0);
-static EDIT: AtomicIsize = AtomicIsize::new(0);
-static LOG: Mutex<String> = Mutex::new(String::new());
-const GARDEN: &[u8] = include_bytes!("../art/garden.bgra");
-const BROOCH: &[u8] = include_bytes!("../art/225.bgra");
+static LOG_READY: AtomicIsize = AtomicIsize::new(0);
+static SCRIPTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+pub static CHOICE: AtomicIsize = AtomicIsize::new(0);
+pub const FLUSH: usize = 9;
+pub const VOL: usize = 10;
+
+/// Queues JavaScript; only the UI thread may run it.
+pub fn script(code: String) {
+    SCRIPTS.lock().unwrap().push(code);
+    unsafe { PostMessageW(MAIN.load(SeqCst), UI, FLUSH, 0) };
+}
+
+/// Scripts waiting for a page that has finished loading.
+pub fn take_scripts() -> Vec<String> {
+    if LOG_READY.load(SeqCst) == 0 {
+        return Vec::new();
+    }
+    std::mem::take(&mut *SCRIPTS.lock().unwrap())
+}
+
+pub fn from_page(message: &str) {
+    let main = MAIN.load(SeqCst);
+    let post = |code: usize| unsafe { PostMessageW(main, UI, code, 0) };
+    match message.split_once(':') {
+        Some((kind, value)) => {
+            CHOICE.store(value.parse().unwrap_or(0), SeqCst);
+            post(match kind {
+                "mic" => MIC,
+                "vol" => VOL,
+                _ => KEY,
+            });
+        }
+        None if message == "ready" => {
+            LOG_READY.store(1, SeqCst);
+            post(FLUSH);
+        }
+        None => unsafe {
+            PostMessageW(main, WM_HOTKEY, 1, 0);
+        },
+    }
+}
 
 fn scale(v: i32) -> i32 {
     v * unsafe { GetDpiForSystem() } as i32 / 96
@@ -73,63 +110,17 @@ fn scale(v: i32) -> i32 {
 
 pub fn log(line: String) {
     record(&line);
-    let text = {
-        let mut all = LOG.lock().unwrap();
-        all.push_str(&line.replace('\n', "\r\n"));
-        all.push_str("\r\n");
-        if all.len() > 20_000 {
-            let mut cut = all.len() - 15_000;
-            while !all.is_char_boundary(cut) {
-                cut += 1;
-            }
-            all.drain(..cut);
-        }
-        all.clone()
-    }; // unlocked before talking to the window, to avoid a cross-thread deadlock
-    unsafe {
-        SetWindowTextW(EDIT.load(SeqCst), wide(&text).as_ptr());
-        SendMessageW(EDIT.load(SeqCst), WM_VSCROLL, 7, 0); // 7 = SB_BOTTOM
-        if line.starts_with("NOT TYPED") || line.starts_with("Dictation failed") {
-            ShowWindow(MAIN.load(SeqCst), SW_SHOWNOACTIVATE);
-        }
+    if line.starts_with("EN heard") || line.starts_with("HI heard") {
+        return;
     }
-}
-
-unsafe fn bitmap_info(w: i32, h: i32) -> BITMAPINFO {
-    let mut info: BITMAPINFO = std::mem::zeroed();
-    info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
-    info.bmiHeader.biWidth = w;
-    info.bmiHeader.biHeight = -h;
-    info.bmiHeader.biPlanes = 1;
-    info.bmiHeader.biBitCount = 32;
-    info
-}
-
-unsafe fn paint(hwnd: HWND) {
-    let mut ps: PAINTSTRUCT = std::mem::zeroed();
-    let dc = BeginPaint(hwnd, &mut ps);
-    SetStretchBltMode(dc, HALFTONE);
-    let bg = bitmap_info(960, 600);
-    StretchDIBits(dc, 0, 0, scale(960), scale(600), 0, 0, 960, 600, GARDEN.as_ptr() as _, &bg, DIB_RGB_COLORS, SRCCOPY);
-    let memory = CreateCompatibleDC(dc);
-    let info = bitmap_info(225, 176);
-    let mut bits = std::ptr::null_mut();
-    let bitmap = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &mut bits, 0, 0);
-    if bitmap != 0 {
-        std::ptr::copy_nonoverlapping(BROOCH.as_ptr(), bits as *mut u8, BROOCH.len());
-        let old = SelectObject(memory, bitmap);
-        let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
-        GdiAlphaBlend(dc, scale(367), scale(130), scale(225), scale(176), memory, 0, 0, 225, 176, blend);
-        SelectObject(memory, old);
-        DeleteObject(bitmap);
+    script(format!("gs.note({})", crate::web::quote(line.lines().next().unwrap_or(""))));
+    if line.starts_with("NOT TYPED") || line.starts_with("Dictation failed") {
+        unsafe { ShowWindow(MAIN.load(SeqCst), SW_SHOWNOACTIVATE) };
     }
-    DeleteDC(memory);
-    EndPaint(hwnd, &ps);
 }
 
 unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     match m {
-        WM_PAINT => paint(h),
         WM_CLOSE => {
             if TRAY_OK.load(SeqCst) == 1 {
                 ShowWindow(h, SW_HIDE);
@@ -137,14 +128,11 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
                 PostMessageW(h, UI, QUIT, 0); // never leave a hidden app with no tray icon
             }
         }
-        WM_COMMAND if (w >> 16) as u32 == CBN_SELCHANGE => {
-            PostMessageW(h, UI, w & 0xffff, 0);
-        }
         WM_POWERBROADCAST if w == 4 => {
             PostMessageW(h, UI, SUSPEND, 0);
         }
         TRAY if l as u32 == WM_LBUTTONUP => {
-            ShowWindow(h, SW_SHOW);
+            ShowWindow(h, SW_RESTORE);
             SetForegroundWindow(h);
         }
         TRAY if l as u32 == WM_RBUTTONUP => {
@@ -159,9 +147,10 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
             SetForegroundWindow(h);
             let picked = TrackPopupMenu(menu, TPM_RETURNCMD, at.x, at.y, 0, h, std::ptr::null()) as usize;
             DestroyMenu(menu);
+            PostMessageW(h, WM_NULL, 0, 0); // lets the menu close cleanly next time
             match picked {
                 OPEN => {
-                    ShowWindow(h, SW_SHOW);
+                    ShowWindow(h, SW_RESTORE);
                 }
                 COPY => copy_held(h),
                 0 => {}
@@ -178,28 +167,6 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
     0
 }
 
-unsafe fn child(parent: HWND, class: &str, style: u32, area: [i32; 4], id: usize) -> HWND {
-    let [x, y, w, h] = area.map(scale);
-    let hwnd = CreateWindowExW(0, wide(class).as_ptr(), std::ptr::null(), WS_CHILD | WS_VISIBLE | WS_TABSTOP | style,
-        x, y, w, h, parent, id as isize, GetModuleHandleW(std::ptr::null()), std::ptr::null());
-    let font = CreateFontW(-scale(17), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide("Garamond").as_ptr());
-    SendMessageW(hwnd, WM_SETFONT, font as usize, 1);
-    hwnd
-}
-
-pub unsafe fn combo(parent: HWND, id: usize, x: i32, w: i32, items: &[String], selected: usize) -> HWND {
-    let hwnd = child(parent, "COMBOBOX", CBS_DROPDOWNLIST as u32 | WS_VSCROLL, [x, 540, w, 220], id);
-    for item in items {
-        SendMessageW(hwnd, CB_ADDSTRING, 0, wide(item).as_ptr() as LPARAM);
-    }
-    SendMessageW(hwnd, CB_SETCURSEL, selected, 0);
-    hwnd
-}
-
-pub unsafe fn selected(combo: HWND) -> usize {
-    SendMessageW(combo, CB_GETCURSEL, 0, 0).max(0) as usize
-}
-
 unsafe fn tray_data(hwnd: HWND) -> NOTIFYICONDATAW {
     let mut data: NOTIFYICONDATAW = std::mem::zeroed();
     data.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
@@ -207,7 +174,7 @@ unsafe fn tray_data(hwnd: HWND) -> NOTIFYICONDATAW {
     data.uID = 1;
     data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     data.uCallbackMessage = TRAY;
-    data.hIcon = LoadIconW(0, IDI_APPLICATION);
+    data.hIcon = LoadIconW(GetModuleHandleW(std::ptr::null()), 1 as _);
     let tip = wide("The Garden Scribe");
     data.szTip[..tip.len()].copy_from_slice(&tip);
     data
@@ -224,15 +191,17 @@ pub unsafe fn create() -> HWND {
     wc.hInstance = GetModuleHandleW(std::ptr::null());
     wc.lpszClassName = class.as_ptr();
     wc.hCursor = LoadCursorW(0, IDC_ARROW);
+    wc.hIcon = LoadIconW(wc.hInstance, 1 as _);
     RegisterClassW(&wc);
     let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
-    let mut r = RECT { left: 0, top: 0, right: scale(960), bottom: scale(600) };
+    let mut work: RECT = std::mem::zeroed();
+    SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut work as *mut RECT as *mut _, 0);
+    let width = scale(1280).min(work.right - work.left - 40).min((work.bottom - work.top - 80) * 16 / 9);
+    let mut r = RECT { left: 0, top: 0, right: width, bottom: width * 9 / 16 };
     AdjustWindowRectEx(&mut r, style, 0, 0);
     let hwnd = CreateWindowExW(0, class.as_ptr(), wide("The Garden Scribe").as_ptr(), style, CW_USEDEFAULT, CW_USEDEFAULT,
         r.right - r.left, r.bottom - r.top, 0, 0, wc.hInstance, std::ptr::null());
     MAIN.store(hwnd, SeqCst);
-    let edit_style = (ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL) as u32 | WS_VSCROLL;
-    EDIT.store(child(hwnd, "EDIT", edit_style, [80, 410, 800, 115], 0), SeqCst);
     TASKBAR.store(RegisterWindowMessageW(wide("TaskbarCreated").as_ptr()), SeqCst);
     TRAY_OK.store(Shell_NotifyIconW(NIM_ADD, &tray_data(hwnd)) as isize, SeqCst);
     ShowWindow(hwnd, SW_SHOW);
