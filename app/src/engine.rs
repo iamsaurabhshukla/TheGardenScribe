@@ -355,7 +355,6 @@ fn dictate(workers: &[Worker], rx: &mpsc::Receiver<Cmd>, target: Target, mic: &s
     if matches!(rx.try_recv(), Ok(Cmd::Cancel)) {
         return Ok(()); // cancelled while processing
     }
-    let merged = fuse(english, hindi, &vocabulary);
     if LOST.load(SeqCst) {
         say!("NOT TYPED, audio was lost so the text is incomplete:\n{}", compose(&merged, &mut false));
         crate::window::keep(&compose(&merged, &mut false));
