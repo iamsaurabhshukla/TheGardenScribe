@@ -5,6 +5,7 @@ accepted = [
   "BSD-3-Clause",
   "ISC",
   "Zlib",
+  "MPL-2.0",
   "0BSD",
   "Unicode-3.0",
   "Unicode-DFS-2016",
